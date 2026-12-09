@@ -1,0 +1,24 @@
+# 07 — Matriz de Rastreabilidade
+
+Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
+
+| RF | RN | UC | Objetivo | Testes |
+|---|---|---|---|---|
+| RF-001, RF-002 | RN-01, RN-02 | UC-01 | OB-04 | — |
+| RF-003 | RN-04 | UC-01 | OB-04 | — |
+| RF-004 | RN-05 | UC-02 | — | — |
+| RF-005, RF-006 | RN-03 | UC-01 | — | — |
+| RF-008, RF-009 | RN-06, RN-31 | — | LGPD | — |
+| RF-010, RF-011 | RN-10, RN-11 | UC-03 | OB-02 | — |
+| RF-012, RF-013 | — | UC-05 | OB-01 | — |
+| RF-014, RF-015 | RN-12, RN-13 | UC-03 | OB-02 | — |
+| RF-016 a RF-018 | RN-14 a RN-17 | UC-04 | OB-02, OB-03 | — |
+| RF-020, RF-021 | RN-20, RN-21 | UC-05 | OB-01 | — |
+| RF-022, RF-023 | RN-22, RN-23 | UC-06 | — | — |
+| RF-030 | RN-30 | — | OB-01 | — |
+| RF-031 a RF-034 | RN-32 a RN-35 | UC-07 | OB-01 | — |
+| RF-040 a RF-044, RF-046 | RN-40 a RN-45, RN-47, RN-48 | UC-08 | OB-01 | — |
+| RF-045 | RN-46 | UC-09 | OB-01 | — |
+| RF-050 a RF-054 | RN-50 a RN-53 | UC-10 | OB-01 | — |
+| RF-060 a RF-065 | RN-60 a RN-63 | UC-11 | OB-02 | — |
+| RF-070 a RF-072 | RN-70 a RN-72 | — | OB-05 | — |

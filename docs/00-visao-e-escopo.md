@@ -1,0 +1,85 @@
+# 00 — Visão e Escopo
+
+## 1. Problema
+
+Os assinantes da Vips Fibra dependem do WhatsApp e do atendimento humano para tarefas repetitivas: segunda via de fatura, código Pix, nota fiscal, contrato, troca de senha do Wi-Fi e reclamações de lentidão sem dados objetivos. Isso consome a equipe de atendimento e atrasa os pagamentos.
+
+## 2. Visão do produto
+
+> Para assinantes de provedores regionais que precisam resolver a vida financeira e técnica da conexão sem esperar atendimento, o **Abby Assinante** é um app white-label que reúne faturas com Pix, cartão e recorrência, documentos, teste de velocidade, gestão do Wi-Fi e chat com o provedor. Diferente das centrais genéricas dos ERPs, ele se integra nativamente ao AbbyChat (atendimento com IA) e ao Abby ACS (gestão remota das CPEs).
+
+## 3. Objetivos de negócio e métricas
+
+| ID | Objetivo | Métrica | Meta (proposta, 6 meses após lançamento) |
+|---|---|---|---|
+| OB-01 | Reduzir atendimentos repetitivos | Conversas de 2ª via / Wi-Fi no AbbyChat | −40% |
+| OB-02 | Acelerar o recebimento | % de faturas pagas pelo app (Pix + cartão) | ≥ 30% |
+| OB-03 | Aumentar a adimplência | Clientes com recorrência no cartão | ≥ 10% da base |
+| OB-04 | Adoção | Assinantes ativos com login no app | ≥ 35% da base (~1.400) |
+| OB-05 | Produto Abby | Tenants além da Vips | Arquitetura pronta para o 2º tenant sem fork de código |
+
+> Metas propostas pela Abby; precisam ser validadas pelo responsável pelo escopo.
+
+## 4. Partes interessadas
+
+| Parte | Papel | Interesse |
+|---|---|---|
+| Abby Systems | Fornecedor, dono do produto, operador LGPD | Produto white-label reutilizável |
+| Vips Fibra | Tenant, controlador LGPD | Menos atendimento, mais recebimento |
+| Wellington (Gerente Vips) | Aprovador do escopo | Escopo fechado e documentado |
+| Assinante | Usuário final | Autonomia, rapidez |
+| Atendentes (AbbyChat) | Usuários indiretos | Receber conversas do app com contexto |
+| TSMX (SGP) | Sistema externo | API do ERP |
+| Gateway de pagamento | Sistema externo | Pix, cartão, recorrência |
+| Apple / Google | Lojas | Conformidade com as diretrizes |
+
+## 5. Escopo da v1 (MVP)
+
+| Módulo | Inclui |
+|---|---|
+| Acesso | Login por CPF/CNPJ + verificação (ver P-01), biometria, seleção de contrato |
+| Financeiro | Faturas em aberto e pagas (6 meses), PDF do boleto, linha digitável, Pix copia-e-cola/QR com baixa automática, cartão de crédito avulso e recorrente |
+| Documentos | NFCom (PDF/XML), contrato, termo de adesão, termos aditivos (gerados por modelos do SGP); aceite/assinatura eletrônica de termos |
+| Conexão | Status online/offline do contrato |
+| Teste de velocidade | Teste no celular contra servidor próprio + teste na CPE via TR-069; histórico visível para o suporte |
+| Wi-Fi | Ver/alterar SSID e senha (banda única ou dual), ver dispositivos conectados, auditoria; CPEs fora do ACS → solicitação via AbbyChat |
+| Atendimento | Chat como novo canal do AbbyChat (texto, áudio, imagem, anexo); chamados técnicos passam pelo AbbyChat |
+| Notificações | Push: fatura gerada, vencimento, pagamento confirmado, manutenção/massiva, resposta no chat |
+| White-label | Marca, cores, textos e integrações configuráveis por tenant |
+
+## 6. Fora de escopo (v1)
+
+| Item | Motivo |
+|---|---|
+| Desbloqueio em confiança | Decisão do provedor (resposta 11) |
+| Upgrade/mudança de plano | Decisão do provedor (resposta 31) |
+| Indicação de amigos e vendas a não clientes | Decisão do provedor (resposta 32) |
+| Abertura de OS direto no SGP | Feita via AbbyChat (resposta 29) |
+| Diagnóstico de sinal óptico para o cliente | Só status de conexão (resposta 30) |
+| Painel administrativo completo do tenant | v1 usa configuração por arquivo/admin mínimo; painel na v2 |
+
+## 7. Premissas
+
+- A API do SGP da Vips expõe faturas, PDF, linha digitável, QR Pix, NFCom, documentos de contrato e status de conexão (resposta 9 e 14).
+- A baixa do Pix chega ao SGP por webhook do gateway (resposta 10).
+- O AbbyChat aceita um novo canal "app" com a mesma fila, IA e transbordo (resposta 25).
+- Cerca de 50% das CPEs estão no GenieACS; a maioria é TP-Link XC220-G3 (resposta 20).
+- Backend no mesmo servidor do AbbyChat, em contêineres separados (resposta 35).
+
+## 8. Restrições
+
+- **Publicação nas lojas (crítico)**: a diretriz 4.2.6 da Apple rejeita apps feitos a partir de template ou serviço de geração de apps, a menos que sejam enviados pelo próprio dono do conteúdo. Um app com a marca Vips publicado na conta da Abby tende a ser rejeitado. Ver [ADR-0004](adr/ADR-0004-publicacao-lojas.md) e P-02.
+- Pagamento de serviço físico (internet) fica **fora** do In-App Purchase da Apple; Pix e cartão via gateway são permitidos.
+- O app não armazena dados de cartão (PCI DSS): só token do gateway.
+
+## 9. Riscos
+
+| ID | Risco | Prob. | Impacto | Mitigação |
+|---|---|---|---|---|
+| R-01 | Rejeição na App Store por 4.2.6 | Alta | Alto | Publicar na conta do tenant (ADR-0004) |
+| R-02 | API do SGP não cobre algum dado (ex.: documentos, status) | Média | Alto | Spike técnico de integração antes do desenvolvimento (Sprint 0) |
+| R-03 | 50% das CPEs fora do ACS → Wi-Fi indisponível para metade da base | Certa | Médio | Fluxo de solicitação via AbbyChat + plano de migração das CPEs para o ACS |
+| R-04 | XC220-G3 não suportar diagnóstico TR-143 (teste na CPE) | Média | Médio | Validar em bancada; degradar para teste só no celular |
+| R-05 | Speedtest no celular mede o Wi-Fi e não o link → reclamações infundadas | Alta | Médio | Comparativo celular × CPE e orientação na tela de resultado |
+| R-06 | Limites do plano gratuito da API de assinatura | Média | Médio | Aceite eletrônico próprio com trilha de evidências (P-04) |
+| R-07 | Login só com CPF expõe dados (CPF não é segredo) | Alta se não mitigado | Crítico | Segundo fator obrigatório (P-01, RN-01) |
