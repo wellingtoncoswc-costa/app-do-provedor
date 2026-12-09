@@ -67,10 +67,11 @@ flowchart TB
 |---|---|---|
 | `ErpPort` | SGP (TSMX) | cliente por documento, contratos, faturas, PDF, Pix, NFCom, documentos, status da conexão, baixa |
 | `PaymentPort` | **API do SGP** (gateway integrado ao SGP) | cobrança com cartão, recorrência, status; tokenização a validar no spike |
-| `CpePort` | Abby ACS | ler Wi-Fi, setar SSID/senha, hosts, diagnóstico TR-143, status da tarefa |
+| `CpePort` | Gerenciador CPE do SGP **e/ou** Abby ACS (P-15), escolhido por CPE | ler Wi-Fi, setar SSID/senha, hosts, speedtest na CPE, reboot, status da tarefa |
 | `ChatPort` | AbbyChat | criar/retomar conversa no canal app, mensagens, mídia, eventos (WebSocket/webhook) |
 | `OtpPort` | AbbyChat (WhatsApp) + SMS | enviar código |
-| `SignaturePort` | API de assinatura (P-04) ou aceite próprio | criar envelope, assinar, baixar PDF assinado |
+| `SignaturePort` | Assinatura eletrônica nativa do SGP | listar, detalhar (`url_assinatura`), baixar original/assinado, termo de aceite |
+| `MaintenancePort` | Módulo de Manutenção do SGP | listar/cadastrar/alterar manutenções; avisos por cliente |
 | `PushPort` | Expo Push | enviar notificação |
 
 ### 5.1 APIs que o BFF expõe ao AbbyChat (ADR-0005)

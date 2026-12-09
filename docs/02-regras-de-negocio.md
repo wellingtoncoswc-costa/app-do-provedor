@@ -17,13 +17,15 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 
 | ID | Regra |
 |---|---|
+| RN-09 | Credenciais `token`+`app` do SGP dão acesso à base inteira: ficam só no BFF, e o BFF autoriza cada requisição verificando se o contrato pertence ao documento autenticado. Campos sensíveis devolvidos pelo SGP (ex.: `contratoCentralSenha`) são descartados no adaptador e nunca vão para log. |
 | RN-10 | A fonte da verdade de faturas e baixas é o SGP. O app não calcula juros nem multa: exibe o valor atualizado que o SGP devolve. |
 | RN-11 | O histórico de pagamentos mostra os últimos **6 meses** a partir da data atual. |
 | RN-12 | O Pix exibido é o da cobrança gerada pelo SGP/gateway para aquela fatura. Para fatura vencida, vale o Pix com valor atualizado, se o SGP o regenerar. **[validar no spike]** |
 | RN-13 | Uma fatura só aparece como "paga" após a confirmação do gateway/SGP. Enquanto isso, mostra "Pagamento em processamento" por até 10 minutos e depois volta para "em aberto" com orientação. |
 | RN-14 | O pagamento com cartão usa a tokenização do gateway (SDK ou página do gateway). Número do cartão e CVV nunca trafegam pelo BFF nem são guardados pela Abby. |
 | RN-15 | Do cartão salvo, guarda-se apenas o token do gateway, a bandeira, os 4 últimos dígitos e a validade. |
-| RN-16 | Cartão avulso e recorrência são processados pelo **gateway integrado ao SGP, via API do SGP**. Um cartão por contrato. Quando cobrar e quantas vezes tentar de novo seguem a configuração do SGP. O app mostra o status que o SGP devolve e envia push ao assinante quando a cobrança falha, orientando o pagamento por Pix/boleto. |
+| RN-14a | O pagamento avulso com cartão usa `Pagar via Cartão Checkout` do SGP (página do gateway). O app e o BFF **nunca** recebem o número nem o CVV do cartão. |
+| RN-16 | Cartão avulso e recorrência são processados pelo **gateway integrado ao SGP, via API do SGP**. O cadastro de cartão para recorrência pelo app só é permitido com `payment_token` gerado no aparelho pelo SDK do gateway (P-16). Um cartão por contrato. Quando cobrar e quantas vezes tentar de novo seguem a configuração do SGP. O app mostra o status que o SGP devolve e envia push ao assinante quando a cobrança falha, orientando o pagamento por Pix/boleto. |
 | RN-17 | O cancelamento da recorrência vale para as faturas ainda não processadas; a fatura em processamento não é afetada. |
 | RN-18 | Fatura com pagamento parcial, acordo ou negociação: exibir conforme o SGP e não permitir pagamento pelo app quando o SGP marcar a fatura como bloqueada para pagamento. |
 
@@ -34,7 +36,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | RN-20 | As notas fiscais são as NFCom emitidas pelo SGP. O app exibe todas as notas do contrato dos últimos 12 meses. **[confirmar período]** |
 | RN-21 | Os documentos contratuais são gerados pelo SGP a partir dos modelos dele. O app não altera o conteúdo. |
 | RN-22 | Um termo pendente de assinatura não bloqueia o uso do app, mas fica em destaque na home até ser assinado ou expirar. |
-| RN-23 | Toda assinatura registra as evidências: documento, hash SHA-256 do PDF, data/hora (UTC), IP, ID do aparelho, geolocalização (se autorizada), método de autenticação (OTP + biometria) e versão do app. O PDF assinado e o comprovante são devolvidos ao SGP. **[PENDENTE P-04]** |
+| RN-23 | A assinatura eletrônica usa o **módulo nativo do SGP**: o app lista as assinaturas (`Assinaturas - Listar`), abre a `url_assinatura` num navegador dentro do app e, quando a situação for "Finalizado", exibe o PDF assinado. As evidências da assinatura ficam no SGP. O BFF registra só o complemento (data/hora em que foi aberta no app, ID do aparelho, versão do app). Termos de aceite simples usam `Termo de Aceite › Exibir/Aceitar`. |
 
 ## Conexão e teste de velocidade (RN-30 a RN-39)
 
@@ -77,7 +79,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 |---|---|
 | RN-60 | O push de "fatura gerada" sai quando o SGP disponibiliza a fatura. |
 | RN-61 | Lembretes de vencimento em D-3 e D0, apenas para faturas em aberto e sem recorrência ativa. **[confirmar datas]** |
-| RN-62 | Avisos de manutenção ou falha massiva são segmentados por região/POP/OLT/caixa, conforme o cadastro do contrato. São cadastrados por admin ou supervisor no **painel de gestão do AbbyChat** (RN-80). **[PENDENTE P-08 — granularidade]** |
+| RN-62 | Avisos de manutenção ou falha massiva são segmentados por região/POP/OLT/caixa, conforme o cadastro do contrato. A fonte da verdade é o **módulo de Manutenção do SGP** (escopo por POP, NAS, AP, fonte, switch, OLT, PON ou CTO). O painel do AbbyChat cadastra e edita pela API do SGP (RN-80); o app exibe os avisos do SGP (`Avisos - Listar`). O push é segmentado pelo mapa contrato → ONU → PON/CTO, mantido em cache no BFF. |
 | RN-63 | Notificações financeiras e de segurança não podem ser desativadas; as de marketing ou avisos gerais podem. |
 
 ## White-label (RN-70 a RN-79)

@@ -83,7 +83,9 @@ Os assinantes da Vips Fibra dependem do WhatsApp e do atendimento humano para ta
 | R-03 | 50% das CPEs fora do ACS → Wi-Fi indisponível para metade da base | Certa | Médio | Fluxo de solicitação via AbbyChat + plano de migração das CPEs para o ACS |
 | R-04 | XC220-G3 não suportar diagnóstico TR-143 (teste na CPE) | Média | Médio | Validar em bancada; degradar para teste só no celular |
 | R-05 | Speedtest no celular mede o Wi-Fi e não o link → reclamações infundadas | Alta | Médio | Comparativo celular × CPE e orientação na tela de resultado |
-| R-06 | Limites do plano gratuito da API de assinatura | Média | Médio | Aceite eletrônico próprio com trilha de evidências (P-04) |
+| R-06 | Limites do plano gratuito da API de assinatura | Eliminado | — | Assinatura nativa do SGP (RN-23) |
 | R-07 | Login só com CPF expõe dados (CPF não é segredo) | Mitigado | Crítico | OTP obrigatório (RN-01) |
 | R-08 | Agente de IA aplica uma configuração errada na CPE (ex.: derruba o Wi-Fi do cliente) | Média | Alto | *Allowlist*, confirmação explícita, mesmas validações do BFF, limite de alterações e auditoria (RN-49) |
-| R-09 | API do SGP para cartão exige que o número do cartão passe pelo BFF (sem tokenização) | Média | Alto | Validar no spike; se acontecer, o escopo PCI cresce muito — ver 05 §3 |
+| R-09 | API do SGP para **cadastro** de cartão exige número e CVV | **Confirmado** | Alto | Avulso pelo Checkout (SAQ A); recorrência só com `payment_token` (P-16) — ver 08 §3 |
+| R-10 | Credencial `token`+`app` do SGP vazar (acesso à base inteira) | Baixa | Crítico | Só no BFF, cifrada, rotação periódica, IP de origem restrito no SGP se houver suporte |
+| R-11 | Dois gerenciadores de CPE (SGP e GenieACS) mexendo no mesmo equipamento | Média | Alto | Um dono por CPE (P-15) |
