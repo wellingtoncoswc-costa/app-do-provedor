@@ -7,6 +7,8 @@ import * as Device from 'expo-device';
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 
+import { limparCacheAnexos } from '../chat/cache';
+
 import type { Contrato, SessaoSaida, Tokens } from '../api/tipos';
 
 const CHAVE_REFRESH = 'abby.refresh';
@@ -49,6 +51,7 @@ export const useSessao = create<Estado>((set) => ({
   },
   sair: async () => {
     await SecureStore.deleteItemAsync(CHAVE_REFRESH);
+    limparCacheAnexos();
     set({ accessToken: null, nome: null, contratos: [], contratoId: null });
   },
   marcarPronto: () => set({ pronto: true }),
@@ -60,6 +63,7 @@ export const useSessao = create<Estado>((set) => ({
  */
 export async function limparDadosLocais(): Promise<void> {
   await Promise.all([CHAVE_REFRESH, CHAVE_APARELHO, CHAVE_CONTRATO, CHAVE_BIOMETRIA].map((k) => SecureStore.deleteItemAsync(k)));
+  limparCacheAnexos(); // fotos, PDFs e áudios do chat baixados para o cache também são dados do app
   useSessao.setState({ accessToken: null, nome: null, contratos: [], contratoId: null });
 }
 

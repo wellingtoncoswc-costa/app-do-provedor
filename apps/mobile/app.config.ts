@@ -54,6 +54,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-font',
     'expo-local-authentication',
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Escolha uma foto da galeria para enviar ao atendimento.',
+        cameraPermission: 'Tire uma foto para enviar ao atendimento.',
+        // NÃO use `false` aqui: o plugin passaria a BLOQUEAR RECORD_AUDIO no Android e apagaria a descrição do
+        // microfone no iOS, e a gravação do chat quebraria. O texto é o mesmo do expo-audio.
+        microphonePermission: 'Grave uma mensagem de voz para enviar ao atendimento.',
+      },
+    ],
+    ['expo-audio', { microphonePermission: 'Grave uma mensagem de voz para enviar ao atendimento.' }],
+    'expo-document-picker',
     ['expo-splash-screen', { image: `${pasta}/splash.png`, backgroundColor: tenant.corFundoIcone, imageWidth: 180 }],
   ],
   experiments: { typedRoutes: true },
