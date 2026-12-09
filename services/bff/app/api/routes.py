@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.deps import Sessao, contrato_autorizado, sessao, tenant
 from app.api.schemas import (
+    AparelhoSaida,
     ConexaoSaida,
     ContratoSaida,
     EnviarCodigoEntrada,
@@ -68,7 +69,9 @@ async def enviar_codigo(entrada: EnviarCodigoEntrada, t: Tenant) -> None:
 @router.post("/auth/verificar", response_model=SessaoSaida)
 async def verificar(entrada: VerificarEntrada, t: Tenant) -> SessaoSaida:
     try:
-        tokens, cliente = await t.auth.verificar(entrada.desafio, entrada.codigo, entrada.dispositivo)
+        tokens, cliente = await t.auth.verificar(
+            entrada.desafio, entrada.codigo, entrada.dispositivo, entrada.nome_dispositivo
+        )
     except AuthErro as exc:
         raise _erro_auth(exc) from exc
     except ErpIndisponivel as exc:
@@ -89,6 +92,22 @@ async def renovar(entrada: RenovarEntrada, t: Tenant) -> TokensSaida:
     except ErpIndisponivel as exc:
         raise _erp_fora() from exc
     return TokensSaida(**tokens.__dict__)
+
+
+@router.get("/conta/aparelhos", response_model=list[AparelhoSaida])
+async def listar_aparelhos(t: Tenant, s: Annotated[Sessao, Depends(sessao)]) -> list[AparelhoSaida]:
+    return [
+        AparelhoSaida(
+            id=a.familia, nome=a.nome, criado_em=a.criado_em, ultimo_uso=a.ultimo_uso, atual=a.familia == s.familia
+        )
+        for a in await t.auth.aparelhos(s.documento)
+    ]
+
+
+@router.delete("/conta/aparelhos/{aparelho_id}", status_code=204)
+async def revogar_aparelho(aparelho_id: str, t: Tenant, s: Annotated[Sessao, Depends(sessao)]) -> None:
+    if not await t.auth.revogar(s.documento, aparelho_id):
+        raise HTTPException(404, detail={"codigo": "APARELHO_NAO_ENCONTRADO"})
 
 
 @router.get("/contratos", response_model=list[ContratoSaida])

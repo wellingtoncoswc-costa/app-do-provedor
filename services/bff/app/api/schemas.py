@@ -30,6 +30,7 @@ class VerificarEntrada(BaseModel):
     desafio: str
     codigo: str = Field(pattern=r"^\d{6}$")
     dispositivo: str = Field(min_length=8, max_length=128)
+    nome_dispositivo: str = Field(default="Aparelho", max_length=200)
 
 
 class RenovarEntrada(BaseModel):
@@ -41,6 +42,14 @@ class TokensSaida(BaseModel):
     access_token: str
     refresh_token: str
     expira_em: int
+
+
+class AparelhoSaida(BaseModel):
+    id: str
+    nome: str
+    criado_em: int
+    ultimo_uso: int
+    atual: bool
 
 
 class ContratoSaida(BaseModel):
