@@ -44,12 +44,22 @@ Falta:
 5. **Decisões:** usar Sentry (precisa de conta e DSN; desligado sem `BFF_SENTRY_DSN`); retenção dos logs do Nginx, que guardam o IP (LGPD).
 6. O backup fica na mesma máquina que o Redis: copiar para fora do servidor se a sobrevivência a uma falha do disco importar. O arquivo contém CPF/CNPJ (chaves do Redis): trate como dado pessoal.
 
+## T5 — builds do app (PR #10)
+Feito: URL do BFF de produção no tenant, `API_URL` seguro (ignorado em produção), `easProjectId` opcional e guia no `apps/mobile/README.md`. **Nenhum build foi feito** (exige login na conta Expo).
+Falta (Wellington):
+1. `npx eas-cli login` e `eas init` (conta Expo da Vip's Fibra); copiar o `projectId` para `tenants/vips-fibra/tenant.json` (`easProjectId`).
+2. `eas build --platform android --profile preview` e instalar o APK num celular. **Testar com o seu próprio CPF e contrato**: não há homologação, o app fala com o BFF e o SGP de produção.
+3. Confirmar no APK que a URL é a de produção (só um build real prova; as constantes do `app.config` são embutidas pelo build nativo).
+4. `contatoWhatsApp` em `tenant.json` ainda é um placeholder (`[WHATSAPP-DA-VIPS]`); hoje nenhuma tela o usa, mas o chat (T6) vai precisar.
+5. **Apple Developer (exige D-U-N-S)** e **Google Play Console** em nome da Vip's Fibra, política de privacidade pública e materiais das lojas. Sem a conta Apple não há build iOS de teste.
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 
-## Fluxo de PRs
-- PR #3 (docs do ambiente), #4 (T1 parte A), #5 (T2), #8 (T3) e o da T4 estão abertos e **empilhados** (cada um depende do anterior). Mesclar na ordem #3, #4, #5, #8, T4, trocando a base de cada um para `main` ao mesclar o anterior.
-- Enquanto o #3 não for mesclado, o `.gitignore` do `credenciais.md` só existe nele.
+## Fluxo de PRs (estado em 2026-12-09)
+- **app-do-provedor:** #3 mesclado. Abertos e **empilhados**, a mesclar nesta ordem: **#4** (base `main`) → **#5** → **#8** → **#9**, trocando a base de cada um para `main` ao mesclar o anterior. **#6** (este documento) e **#10** (T5) são independentes, com base `main`.
+- **telecomia (AbbyChat):** #105 e #106 mesclados, mas **ainda não implantados**.
+- ⚠️ **A pasta de deploy do BFF (`/home/vipsfibra/app-do-provedor`) precisa ficar numa branch que tenha `infra/`** (hoje `feat/t4-infra-producao`): o cron do backup chama `infra/backup-redis.sh`, que só existe nessa branch até o #9 ser mesclado. Trocar de branch aqui antes disso faz o backup das 03:17 falhar. Depois do #9 mesclado, voltar para `main`. Trabalho novo deve usar `git worktree` (ex.: `/home/vipsfibra/worktrees/`).
 
 ## Decisões em aberto
 - Versionar ou não a coleção do SGP (`docs/API-SGP/`) num repositório público. Hoje está só local e não rastreada.
