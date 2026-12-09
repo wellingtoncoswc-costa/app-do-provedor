@@ -77,5 +77,6 @@ npm test
 | 01 Login · 02 Código · 03 Contratos | Implementado (ligado ao BFF) |
 | 04 Início · 05 Faturas · 06 Pix | Implementado (ligado ao BFF) |
 | 16 Início suspenso | Implementado como variação do Início |
+| 13 Atendimento (chat) | Implementado só em **texto** (T6a): histórico, tempo real por WebSocket, envio otimista com reenvio. Mídia (T6b) e push (T6c) pendentes; o cartão de senha do Wi-Fi e os atalhos são da T7. Desligado até o BFF habilitar o chat (piloto por CPF) |
 | 15 Minha conta | Parcial (trocar contrato, sair) |
 | 07–14 | Fases 2 e 3 (cartão, documentos, speedtest, Wi-Fi, chat, notificações) |

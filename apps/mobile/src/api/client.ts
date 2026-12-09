@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
 
+import type { MensagemServidor } from '../chat/mensagens';
+import { montarUrlWs } from '../chat/socket';
 import { idAparelho, lerRefresh, nomeAparelho, useSessao } from '../session/store';
 import type { Aparelho, Conexao, Contrato, Fatura, IniciarSaida, Pix, SessaoSaida, Tokens } from './tipos';
 import { ErroApi } from './tipos';
@@ -74,6 +76,9 @@ export const api = {
       nome_dispositivo: nomeAparelho(),
     }),
   contratos: () => autenticado<Contrato[]>('GET', '/v1/contratos'),
+  chatEnviar: (texto: string, clientMsgId: string) =>
+    autenticado<{ ok: boolean }>('POST', '/v1/chat/mensagens', { texto, client_msg_id: clientMsgId }),
+  chatHistorico: (apos: number) => autenticado<MensagemServidor[]>('GET', `/v1/chat/mensagens?apos=${apos}&limite=100`),
   aparelhos: () => autenticado<Aparelho[]>('GET', '/v1/conta/aparelhos'),
   revogarAparelho: (id: string) => autenticado<void>('DELETE', `/v1/conta/aparelhos/${encodeURIComponent(id)}`),
   faturas: (contratoId: number, situacao: 'abertas' | 'pagas') =>
@@ -82,6 +87,9 @@ export const api = {
     autenticado<Pix>('POST', `/v1/contratos/${contratoId}/faturas/${faturaId}/pix`),
   conexao: (contratoId: number) => autenticado<Conexao>('GET', `/v1/contratos/${contratoId}/conexao`),
 };
+
+/** URL do WebSocket do chat (o token NÃO vai na URL: segue no primeiro frame). */
+export const urlWebSocketChat = () => montarUrlWs(BASE, TENANT);
 
 export const MENSAGENS: Record<string, string> = {
   DOCUMENTO_INVALIDO: 'CPF ou CNPJ inválido. Confira os números.',
@@ -95,6 +103,8 @@ export const MENSAGENS: Record<string, string> = {
   CANAL_NAO_SUPORTADO: 'Não conseguimos enviar o código por este contato. Escolha outro.',
   OTP_INDISPONIVEL: 'Não conseguimos enviar o código agora. Tente de novo em instantes.',
   APARELHO_NAO_ENCONTRADO: 'Este aparelho já não tem acesso à conta.',
+  CHAT_INDISPONIVEL: 'O atendimento pelo app não está disponível agora. Tente em instantes.',
+  LIMITE_DE_MENSAGENS: 'Você enviou muitas mensagens em pouco tempo. Aguarde um minuto.',
 };
 
 export function mensagemDeErro(e: unknown): string {

@@ -53,6 +53,15 @@ Falta (Wellington):
 4. `contatoWhatsApp` em `tenant.json` ainda é um placeholder (`[WHATSAPP-DA-VIPS]`); hoje nenhuma tela o usa, mas o chat (T6) vai precisar.
 5. **Apple Developer (exige D-U-N-S)** e **Google Play Console** em nome da Vip's Fibra, política de privacidade pública e materiais das lojas. Sem a conta Apple não há build iOS de teste.
 
+## T6a — chat de texto do app (telecomia#108, app-do-provedor#13 e a Parte C)
+Pronto no código, **nada implantado**. Falta, nesta ordem:
+1. Mesclar telecomia#108 e o PR do BFF (#13) e o da tela do app; implantar o AbbyChat com a trava do `.env` (cópia fora da pasta e conferir que existe).
+2. Gerar as chaves (`APP_CHAT_API_KEY` = `BFF_CHAT_ABBYCHAT_KEY`; `APP_CHAT_BFF_KEY` = `BFF_CHAT_CALLBACK_KEY`) e colar direto nos arquivos; reinstalar o Nginx (`/internal/` bloqueado e WebSocket).
+3. BFF com `BFF_CHAT_HABILITADO=true` e `BFF_CHAT_DOCUMENTOS_PILOTO=<CPF do Wellington>`. Roteiro em `docs/deploy-producao.md`.
+4. **Teste de ponta a ponta com o app real** (build do EAS): a conversa aparece na fila real dos atendentes, a IA responde (consome crédito) e um atendente responde pelo AbbyChat. Nada disso foi exercitado: a tela nunca foi vista rodando num celular.
+5. Só depois esvaziar a lista de piloto.
+Limitações conhecidas: sem limite de conexões WebSocket por documento; um assinante com vários contratos tem uma conversa só; anexos aparecem como aviso (T6b); sem push (T6c); os atalhos e o cartão de senha do Wi-Fi do design 13 são da T7.
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 
