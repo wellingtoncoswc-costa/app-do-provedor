@@ -1,0 +1,66 @@
+# Pendências em aberto
+
+Itens que dependem de decisão ou ação do Wellington e que não bloqueiam o desenvolvimento. Atualizar a cada PR; remover o que for resolvido.
+
+## T1 — Spike do SGP (parte B)
+Ações com efeito no SGP de **produção** (não há homologação). Fazer com fatura/contrato/cartão de teste definidos por ele, caso a caso.
+
+| # | Item | O que falta |
+|---|---|---|
+| 1 | Formato de `Fatura – Gerar PIX` | Uma fatura aberta de teste (já existe) e a confirmação para gerar o Pix. Ajustar `SgpClient.gerar_pix` e os testes. |
+| 3 | `Cartão de Crédito - Cadastrar` só com `payment_token` | Gateway Efí e um cartão de teste; token gerado no aparelho. |
+| 4 | Tempo da baixa do Pix em `Fatura – Listar` | Pagar um Pix real de valor baixo e cronometrar. Define o intervalo do polling. |
+| 7 | Limite de requisições (*rate limit*) do SGP | Teste de carga controlado em horário de baixa; risco para o SGP que atende os assinantes. |
+| — | Status não observados | `contratoStatus` suspenso, reduzido e cancelado; `statusid` de fatura cancelada. Só foram vistos "Ativo", "Gerado" (1) e "Pago" (2). |
+
+## T2 — OTP por WhatsApp e e-mail (PRs app-do-provedor#5 e telecomia#105)
+1. Criar e submeter o template de **Autenticação** no 360dialog/Meta (texto em `docs/APP_OTP_TEMPLATE.md` do PR do AbbyChat).
+2. Mesclar e **implantar** telecomia#105 e definir `APP_OTP_API_KEY` no backend do AbbyChat.
+3. Conta SMTP para o remetente, com **SPF e DKIM** do domínio (senão o e-mail cai em spam).
+4. Preencher `BFF_ABBYCHAT_OTP_URL/KEY` e `BFF_SMTP_*` no `.env` do BFF (valores só no `.env`, nunca no repositório).
+5. Teste ponta a ponta: número e e-mail de teste e um "pode enviar".
+6. SMTP: só STARTTLS (porta 587). SSL direto (465) não é suportado; se o provedor exigir, ampliar o `SmtpOtpSender`.
+7. A rota interna do AbbyChat não deve ficar exposta publicamente sem restrição de IP.
+
+## T3 — aparelhos e login (PR #8)
+1. **Testar a tela de aparelhos num celular.** O app só foi validado por `typecheck`, `lint`, `jest` e bundle do Android; ninguém viu a tela rodando. Conferir o fluxo (listar, remover outro, sair do atual) e o visual contra a tela 15 do design.
+2. **Ajustar os limites com dados reais.** A Vip's usa CGNAT, então os limites por IP são altos (300 `iniciar`, 60 `enviar-codigo` por 15 min) e o que protege é o **teto global de 500 envios de OTP por hora** por tenant. São palpites: confirmar o volume real de logins. Se o teto for atingido, **ninguém** pede código até a janela virar. Variáveis: `BFF_LIMITE_IP_INICIAR`, `BFF_LIMITE_IP_ENVIAR`, `BFF_LIMITE_GLOBAL_ENVIOS_HORA`.
+3. **`BFF_IP_HEADER` no Nginx (T4):** o Nginx deve sobrescrever `X-Real-IP` com o IP real e o BFF usar `BFF_IP_HEADER=X-Real-IP`. Sem isso o limite vale por IP do proxy.
+4. Captcha invisível: só se houver abuso depois da resposta neutra e dos limites.
+5. A tela de aparelhos reaproveita o padrão visual da tela 12 (a tela 15 só tem a linha de entrada); se o design quiser outra aparência, ajustar.
+
+## T4 — infra de produção do BFF (PR #9) — **no ar em 2026-12-09**
+Feito: Nginx + TLS (Let's Encrypt, vence em 09/03/2027), BFF e Redis no projeto `abby-assinante-prod`, OTP por e-mail (SMTP Titan, autenticação validada e e-mail de teste enviado), backup diário do Redis no cron (03:17, retenção de 7 dias). O resto do servidor não foi alterado (conferido por `docker ps`, portas e redes antes/depois).
+Falta:
+1. **Confirmar que o e-mail de teste chegou** e em qual pasta (caixa de entrada ou spam). Se cair em spam, conferir **SPF e DKIM** de `vipsfibra.com.br` no Titan.
+2. **WhatsApp: NO AR (2026-12-09).** AbbyChat implantado do `main` (#105, #106 e #107), rede `abby-app-otp` e BFF ligados. O modelo `otp_app_vips_fibra` (Autenticação, pt_BR, botão "Copiar código") existe na conta do canal 2 (**Vips Fibra Itabela**, número final 7576), e `APP_OTP_CHANNEL_ID=2` faz o código sair desse número. Verificado de ponta a ponta: BFF → rota interna do AbbyChat → Meta, com mensagem recebida no celular do Wellington. Com isso, **celular/WhatsApp e e-mail** entram no app.
+   - **Atenção:** a rota usa o canal fixado em `APP_OTP_CHANNEL_ID`. Se esse canal for desativado, o OTP responde 503 (de propósito: não cai em outro número). Se o Wellington preferir outro número, criar o modelo na conta dele e trocar o id.
+   - O login real (CPF de cliente → OTP) **não foi testado de ponta a ponta**, porque enviaria o código ao contato de um cliente real. O envio foi validado com o número do Wellington.
+   - **Incidente da implantação (2026-12-09, ~12:33 a 12:36):** o `.env` do AbbyChat sumiu durante a troca de branch/`compose up`. O compose rodou sem ele, usou a senha **padrão** do Postgres e recriou o contêiner do Postgres (dados preservados no volume); o backend subiu sem conseguir autenticar no banco (`password authentication failed`) por cerca de 2 minutos. Corrigido restaurando o `.env` do backup feito minutos antes (`.env.bak-2026-12-09_1233`) e recriando **só o backend** (`--no-deps`). Depois: 0 erros de autenticação e `SELECT 1` ok. **A causa do sumiço do `.env` não foi identificada** (não foi o git: o arquivo não está versionado em nenhum commit, o `.gitignore` é idêntico e não há hooks).
+   - **Efeito colateral a lembrar:** nesse intervalo o backend rodou com `JWT_SECRET_KEY` vazio; tokens emitidos nele não valem mais (quem logou nesses 2 min precisa entrar de novo).
+   - **Antes do próximo deploy no AbbyChat:** (a) guardar uma cópia do `.env` **fora** da pasta do projeto e conferir que ele existe antes do `compose up`; (b) o contêiner do Postgres foi recriado com a senha padrão no ambiente (inofensivo, pois a senha vale só na primeira criação do volume), mas o próximo `docker compose up -d` completo vai recriá-lo de novo com a senha certa (alguns segundos de indisponibilidade); (c) o `.env.bak-2026-12-09_1233` ainda está na pasta do AbbyChat com todos os segredos (modo 600): mover para fora ou apagar quando não for mais necessário.
+3. `HEAD /saude` e `HEAD /pronto` devolvem 405: um monitor de disponibilidade por `HEAD` acharia o BFF fora do ar. Aceitar `HEAD` ou monitorar por `GET`.
+4. A URL do BFF em `apps/mobile/tenants/vips-fibra/tenant.json` precisa apontar para `https://api-app.vipsfibra.com.br` (T5).
+5. **Decisões:** usar Sentry (precisa de conta e DSN; desligado sem `BFF_SENTRY_DSN`); retenção dos logs do Nginx, que guardam o IP (LGPD).
+6. O backup fica na mesma máquina que o Redis: copiar para fora do servidor se a sobrevivência a uma falha do disco importar. O arquivo contém CPF/CNPJ (chaves do Redis): trate como dado pessoal.
+
+## T5 — builds do app (PR #10)
+Feito: URL do BFF de produção no tenant, `API_URL` seguro (ignorado em produção), `easProjectId` opcional e guia no `apps/mobile/README.md`. **Nenhum build foi feito** (exige login na conta Expo).
+Falta (Wellington):
+1. `npx eas-cli login` e `eas init` (conta Expo da Vip's Fibra); copiar o `projectId` para `tenants/vips-fibra/tenant.json` (`easProjectId`).
+2. `eas build --platform android --profile preview` e instalar o APK num celular. **Testar com o seu próprio CPF e contrato**: não há homologação, o app fala com o BFF e o SGP de produção.
+3. Confirmar no APK que a URL é a de produção (só um build real prova; as constantes do `app.config` são embutidas pelo build nativo).
+4. `contatoWhatsApp` em `tenant.json` ainda é um placeholder (`[WHATSAPP-DA-VIPS]`); hoje nenhuma tela o usa, mas o chat (T6) vai precisar.
+5. **Apple Developer (exige D-U-N-S)** e **Google Play Console** em nome da Vip's Fibra, política de privacidade pública e materiais das lojas. Sem a conta Apple não há build iOS de teste.
+
+## Contas das lojas (T5)
+Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
+
+## Fluxo de PRs (estado em 2026-12-09)
+- **app-do-provedor:** #3 mesclado. Abertos e **empilhados**, a mesclar nesta ordem: **#4** (base `main`) → **#5** → **#8** → **#9**, trocando a base de cada um para `main` ao mesclar o anterior. **#6** (este documento) e **#10** (T5) são independentes, com base `main`.
+- **telecomia (AbbyChat):** #105 e #106 mesclados **e implantados** (ver T4, item 2).
+- ⚠️ **A pasta de deploy do BFF (`/home/vipsfibra/app-do-provedor`) precisa ficar numa branch que tenha `infra/`** (hoje `feat/t4-infra-producao`): o cron do backup chama `infra/backup-redis.sh`, que só existe nessa branch até o #9 ser mesclado. Trocar de branch aqui antes disso faz o backup das 03:17 falhar. Depois do #9 mesclado, voltar para `main`. Trabalho novo deve usar `git worktree` (ex.: `/home/vipsfibra/worktrees/`).
+
+## Decisões em aberto
+- Versionar ou não a coleção do SGP (`docs/API-SGP/`) num repositório público. Hoje está só local e não rastreada.
+- E-mail como canal de OTP e e-mail como contato: quem só tem contato que não seja celular, WhatsApp ou e-mail não consegue entrar (ADR-0007).
