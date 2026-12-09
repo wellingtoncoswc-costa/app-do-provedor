@@ -36,11 +36,11 @@ def criar_app(container: Container | None = None) -> FastAPI:
     app.state.container = container
     app.include_router(router)
 
-    @app.get("/saude", include_in_schema=False)
-    async def saude() -> dict[str, str]:
+    @app.api_route("/saude", methods=["GET", "HEAD"], include_in_schema=False)
+    async def saude() -> dict[str, str]:  # HEAD: monitores de disponibilidade costumam usá-lo
         return {"status": "ok"}
 
-    @app.get("/pronto", include_in_schema=False)
+    @app.api_route("/pronto", methods=["GET", "HEAD"], include_in_schema=False)
     async def pronto() -> Response:
         """Readiness: o Redis responde? Sem detalhes na resposta (podem trazer host e credenciais)."""
         try:
