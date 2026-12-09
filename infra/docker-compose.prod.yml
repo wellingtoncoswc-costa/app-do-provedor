@@ -1,0 +1,55 @@
+# Produção do BFF do app do assinante. Projeto próprio: nada é compartilhado com outros serviços do host
+# (nomes, rede, volume e porta são só deste projeto). Ver docs/deploy-producao.md.
+#   docker compose -p abby-assinante-prod -f infra/docker-compose.prod.yml --env-file infra/prod.env up -d --build
+name: abby-assinante-prod
+
+services:
+  bff:
+    build: ../services/bff
+    image: abby-assinante-bff:${BFF_VERSAO:-local}
+    restart: unless-stopped
+    env_file: ./prod.env # segredos: arquivo local, nunca versionado (ver prod.env.example)
+    environment:
+      BFF_AMBIENTE: prod
+      BFF_REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ../services/bff/tenants.json:/app/tenants.json:ro
+    ports:
+      - "127.0.0.1:18100:8000" # só local: quem fala com a internet é o Nginx do host, com TLS
+    depends_on:
+      redis:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 200
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    # AOF: sessões e aparelhos sobrevivem a restart. noeviction: nunca descarta token de sessão em silêncio.
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    # sem "ports": só o BFF, pela rede deste projeto, alcança o Redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  redis-data:
