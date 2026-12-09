@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -31,13 +32,14 @@ class TenantConfig:
     sgp_token: str
 
 
-def carregar_tenants(caminho: Path) -> dict[str, TenantConfig]:
+def carregar_tenants(caminho: Path, env: Mapping[str, str] | None = None) -> dict[str, TenantConfig]:
     """Lê o arquivo de tenants. O token do SGP de cada tenant vem da variável indicada em `sgp_token_env`."""
+    env = os.environ if env is None else env
     bruto = json.loads(caminho.read_text(encoding="utf-8"))
     tenants: dict[str, TenantConfig] = {}
     for tid, cfg in bruto.items():
         var = cfg["sgp_token_env"]
-        token = os.environ.get(var)
+        token = env.get(var)
         if not token:
             raise RuntimeError(f"Variável de ambiente {var} (token SGP do tenant {tid}) não definida")
         tenants[tid] = TenantConfig(
