@@ -178,3 +178,22 @@ async def test_documentacao_da_api_fica_fechada_fora_de_dev(caminho: str) -> Non
 async def test_documentacao_da_api_aberta_em_dev() -> None:
     async with _cliente() as c:
         assert (await c.get("/openapi.json")).status_code == 200
+
+
+@pytest.mark.parametrize("caminho", ["/saude", "/pronto"])
+async def test_monitores_de_disponibilidade_por_HEAD_recebem_200_sem_corpo(caminho: str) -> None:
+    async with _cliente() as c:
+        r = await c.head(caminho)
+    assert r.status_code == 200 and r.content == b""
+
+
+async def test_HEAD_no_pronto_tambem_da_503_quando_o_redis_cai() -> None:
+    async with _cliente(_StoreQuebrado()) as c:
+        assert (await c.head("/pronto")).status_code == 503
+
+
+async def test_HEAD_aparece_no_log_de_acesso_com_a_rota(log_acesso: io.StringIO) -> None:
+    async with _cliente() as c:
+        await c.head("/saude")
+    linha = json.loads(log_acesso.getvalue().strip().splitlines()[-1])
+    assert (linha["metodo"], linha["rota"], linha["status"]) == ("HEAD", "/saude", 200)
