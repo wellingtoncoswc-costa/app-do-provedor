@@ -22,3 +22,5 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 | RF-050 a RF-054 | RN-50 a RN-53 | UC-10 | OB-01 | — |
 | RF-060 a RF-065 | RN-60 a RN-63 | UC-11 | OB-02 | — |
 | RF-070 a RF-072 | RN-70 a RN-72 | — | OB-05 | — |
+| RF-047, RF-048 | RN-49 | UC-12 | OB-01 | — |
+| RF-080 a RF-087 | RN-80 a RN-84, RN-62 | UC-11, UC-13 | OB-01 | — |

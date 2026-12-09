@@ -87,4 +87,23 @@ Casos de uso principais da v1. Formato: ator, pré-condições, fluxo principal 
 - **FP**: Chat → mensagem → a conversa entra no AbbyChat já com o contexto (RN-52) → IA responde ou transfere para humano → push quando houver resposta.
 
 ## UC-11 — Receber aviso de manutenção ou falha massiva
-- **FP**: Atendente/NOC cadastra o aviso com a área afetada → o BFF segmenta os contratos → push → banner na home até o fim do evento.
+- **FP**: Admin/Supervisor cadastra o aviso com a área afetada no painel do AbbyChat (RF-081) → o BFF segmenta os contratos → push → banner na home até o fim do evento.
+
+## UC-12 — Configurar o Wi-Fi com o agente de IA
+
+- **Ator**: Assinante; agente de IA (AbbyChat)
+- **Pré**: CPE no ACS; contrato ativo ou suspenso.
+- **FP**
+  1. No chat, o assinante pede, por exemplo: "quero separar a rede de 5 GHz".
+  2. O agente lê a configuração atual (ferramenta `wifi.get` do BFF).
+  3. O agente propõe a mudança e mostra um cartão de confirmação no app, com o antes e o depois.
+  4. O assinante toca em "Confirmar".
+  5. O agente chama `wifi.apply`; o BFF valida (RN-42 a RN-48), envia ao ACS e devolve o status.
+  6. O agente informa o resultado; a auditoria registra a origem "agente IA" (RN-49).
+- **FA-1**: A mudança precisa de senha nova → o agente envia um deep link que abre o formulário seguro (RF-048); a senha não passa pelo chat.
+- **FE-1**: Operação fora da *allowlist* ou CPE fora do ACS → transferência para atendente humano.
+- **FE-2**: O assinante não confirma em 10 minutos → a proposta expira.
+
+## UC-13 — Gerenciar o app pelo AbbyChat
+- **Ator**: Admin / Supervisor
+- **FP**: AbbyChat → módulo "App do Assinante" → avisos, notificações, consultas por contrato, métricas, flags (conforme o perfil, RN-81). Toda ação é auditada (RN-82).

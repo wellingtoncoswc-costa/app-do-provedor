@@ -6,9 +6,9 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 
 | ID | Regra |
 |---|---|
-| RN-01 | O login exige **CPF/CNPJ + código OTP** enviado a um telefone ou e-mail cadastrado no SGP. CPF/CNPJ sozinho não autentica. O OTP tem 6 dígitos, vale 5 minutos e permite 5 tentativas; depois disso, bloqueio de 15 minutos. **[PENDENTE P-01]** |
+| RN-01 | O login exige **CPF/CNPJ + código OTP** enviado a um telefone ou e-mail cadastrado no SGP. CPF/CNPJ sozinho não autentica. O OTP tem 6 dígitos, vale 5 minutos e permite 5 tentativas; depois disso, bloqueio de 15 minutos. *(Decidido em 2026-12-09.)* |
 | RN-02 | CPF e CNPJ são validados pelo dígito verificador antes da consulta ao SGP. Para não revelar quem é cliente, a resposta é a mesma quando o documento não existe ("Se houver cadastro, enviaremos o código"). |
-| RN-03 | Situação do contrato × acesso: **ativo** → acesso total; **suspenso** → acesso com aviso, e teste de velocidade e alteração de Wi-Fi ficam desabilitados **[PENDENTE P-07]**; **cancelado** → sem acesso. Um documento com pelo menos um contrato ativo ou suspenso pode entrar e vê apenas esses contratos. |
+| RN-03 | Situação do contrato × acesso: **ativo** → acesso total; **suspenso** → acesso com aviso e **teste de velocidade bloqueado** (no celular e na CPE); as demais funções continuam liberadas, incluindo o Wi-Fi; **cancelado** → sem acesso. Um documento com pelo menos um contrato ativo ou suspenso pode entrar e vê apenas esses contratos. |
 | RN-04 | A biometria só destrava o token guardado no aparelho e não substitui o OTP. A sessão expira após 90 dias sem uso, ou quando os dados de biometria do aparelho mudam. |
 | RN-05 | Na troca de contrato, todo o contexto (faturas, documentos, Wi-Fi, chat) muda junto. O último contrato usado fica salvo como padrão. |
 | RN-06 | No máximo 5 aparelhos ativos por documento; o 6º login revoga o mais antigo. |
@@ -23,7 +23,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | RN-13 | Uma fatura só aparece como "paga" após a confirmação do gateway/SGP. Enquanto isso, mostra "Pagamento em processamento" por até 10 minutos e depois volta para "em aberto" com orientação. |
 | RN-14 | O pagamento com cartão usa a tokenização do gateway (SDK ou página do gateway). Número do cartão e CVV nunca trafegam pelo BFF nem são guardados pela Abby. |
 | RN-15 | Do cartão salvo, guarda-se apenas o token do gateway, a bandeira, os 4 últimos dígitos e a validade. |
-| RN-16 | Recorrência: um cartão por contrato, cobrado automaticamente na data de vencimento de cada fatura. Se a cobrança falhar, o sistema tenta de novo em D+1 e D+3, e então a fatura volta para Pix/boleto com push ao assinante. **[PENDENTE P-03]** |
+| RN-16 | Cartão avulso e recorrência são processados pelo **gateway integrado ao SGP, via API do SGP**. Um cartão por contrato. Quando cobrar e quantas vezes tentar de novo seguem a configuração do SGP. O app mostra o status que o SGP devolve e envia push ao assinante quando a cobrança falha, orientando o pagamento por Pix/boleto. |
 | RN-17 | O cancelamento da recorrência vale para as faturas ainda não processadas; a fatura em processamento não é afetada. |
 | RN-18 | Fatura com pagamento parcial, acordo ou negociação: exibir conforme o SGP e não permitir pagamento pelo app quando o SGP marcar a fatura como bloqueada para pagamento. |
 
@@ -52,14 +52,15 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | ID | Regra |
 |---|---|
 | RN-40 | A configuração exibida é sempre lida da CPE no momento em que a tela abre, com cache de no máximo 5 minutos. |
-| RN-41 | O app não troca o modo da rede (único ↔ separado): edita os SSIDs conforme a CPE já está configurada. **[PENDENTE P-05]** |
+| RN-41 | O formulário do app edita os SSIDs conforme a CPE já está configurada (único ou separado). Configurações além de SSID e senha, como trocar o modo único ↔ separado, são feitas pelo **agente de IA de Wi-Fi** (RN-49). |
 | RN-42 | SSID: de 1 a 32 caracteres, sem caracteres de controle. Senha: de 8 a 63 caracteres; o app recusa senhas da lista de senhas comuns e senhas iguais ao SSID. |
 | RN-43 | A segurança fica no mínimo em WPA2-PSK (AES). Se a CPE permitir, usar WPA2/WPA3 misto. Redes abertas não são permitidas. |
 | RN-44 | A alteração vai para a fila do ACS. Status: *aplicada* (confirmada pela CPE), *pendente* (CPE offline, aplica no próximo inform, expira em 24 h) ou *falhou*. |
 | RN-45 | MACs de dispositivos aparecem com os 3 primeiros octetos mascarados, a menos que o próprio assinante peça para revelar. |
 | RN-46 | CPE fora do ACS: a solicitação abre um atendimento no AbbyChat com a categoria "Alteração de Wi-Fi". A nova senha **não** vai no chat; o técnico ou atendente combina a troca por um canal seguro ou presencialmente. |
 | RN-47 | Auditoria do Wi-Fi: quem alterou, contrato, CPE (serial), campos alterados, valor anterior do SSID, data/hora, origem (app/atendente) e resultado. A **senha nunca entra no log** (registra-se só "senha alterada"). |
-| RN-48 | No máximo 5 alterações de Wi-Fi por contrato a cada 24 h. |
+| RN-48 | No máximo 5 alterações de Wi-Fi por contrato a cada 24 h, somando o formulário e o agente de IA. |
+| RN-49 | **Agente de IA de Wi-Fi** (no chat do app, via AbbyChat): (a) só atua em CPE no ACS e com contrato ativo ou suspenso; (b) usa as mesmas ferramentas e validações do BFF (RN-42 a RN-48), sem acesso direto ao ACS; (c) antes de aplicar qualquer mudança, mostra um resumo e exige a confirmação explícita do assinante ("Confirmar" no app); (d) **a senha nova nunca é digitada no chat** — o agente abre um formulário seguro do app (deep link), e o histórico da conversa registra só "senha alterada"; (e) a lista de operações permitidas é fixa (*allowlist*): SSID, senha, modo único/separado, canal, largura de banda, rede de visitantes e reinício da CPE; o resto vai para um atendente humano; (f) a auditoria registra a origem "agente IA" e o ID da conversa. |
 
 ## Atendimento (RN-50 a RN-59)
 
@@ -76,7 +77,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 |---|---|
 | RN-60 | O push de "fatura gerada" sai quando o SGP disponibiliza a fatura. |
 | RN-61 | Lembretes de vencimento em D-3 e D0, apenas para faturas em aberto e sem recorrência ativa. **[confirmar datas]** |
-| RN-62 | Avisos de manutenção ou falha massiva são segmentados por região/POP/OLT/caixa, conforme o cadastro do contrato. **[PENDENTE P-08 — origem do aviso]** |
+| RN-62 | Avisos de manutenção ou falha massiva são segmentados por região/POP/OLT/caixa, conforme o cadastro do contrato. São cadastrados por admin ou supervisor no **painel de gestão do AbbyChat** (RN-80). **[PENDENTE P-08 — granularidade]** |
 | RN-63 | Notificações financeiras e de segurança não podem ser desativadas; as de marketing ou avisos gerais podem. |
 
 ## White-label (RN-70 a RN-79)
@@ -86,3 +87,13 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | RN-70 | Cada tenant tem o próprio build (bundle id / applicationId) publicado na conta de desenvolvedor do tenant. Ver ADR-0004. |
 | RN-71 | Toda requisição ao BFF leva o tenant resolvido pelo app e validado no token. Tenant do token ≠ tenant da requisição → 403 e alerta. |
 | RN-72 | Módulo desligado no tenant some da interface e retorna 404 na API. |
+
+## Painel de gestão no AbbyChat (RN-80 a RN-89)
+
+| ID | Regra |
+|---|---|
+| RN-80 | A gestão do app é feita dentro do AbbyChat pelos perfis **Admin** e **Supervisor** já existentes. O app não tem painel próprio. |
+| RN-81 | Permissões propostas **[PENDENTE P-11]**: **Admin** → tudo, incluindo configuração do tenant, feature flags, textos legais, notificações em massa e revogação de sessões de assinantes. **Supervisor** → avisos de manutenção/massiva, consultas (auditoria Wi-Fi, testes, assinaturas, sessões), métricas e notificação individual. Atendente comum → só vê o contexto do assinante na conversa (RN-52) e o histórico de testes e de Wi-Fi. |
+| RN-82 | Toda ação feita no painel fica registrada (usuário do AbbyChat, ação, alvo, data/hora). |
+| RN-83 | Notificação em massa exige uma prévia com o número de destinatários e uma confirmação; no máximo 1 envio em massa de marketing por semana por tenant. |
+| RN-84 | Marca, ícone e nome do app são definidos na compilação (RN-70) e não podem ser alterados pelo painel. |
