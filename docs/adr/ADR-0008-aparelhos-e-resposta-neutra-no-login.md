@@ -1,0 +1,27 @@
+# ADR-0008 — Registro de aparelhos, revogação imediata e resposta neutra no login
+
+- **Status**: Aceito
+- **Data**: 2026-12-09
+
+## Contexto
+- RN-06 limita a 5 aparelhos por documento e RF-008 deixa o assinante revogá-los, mas as sessões eram só refresh tokens soltos, sem registro por documento.
+- O access token JWT (15 min) é *stateless*: revogar só o refresh deixaria o aparelho com acesso até 15 minutos.
+- RN-02 pede a mesma resposta para documento inexistente, mas `/auth/iniciar` só devolvia contatos mascarados para clientes reais, o que confirmava quem é cliente.
+
+## Decisão
+1. **Registro por documento** no `KeyValueStore`: lista `{fam, dev, nome, criado_em, ultimo_uso}`. O mesmo aparelho reaproveita a vaga; passando de 5, o mais antigo é revogado.
+2. **Revogação imediata:** o JWT carrega `fam` e a dependência `sessao` consulta se a família foi revogada (uma leitura no Redis por requisição). Revogar o aparelho atual equivale a sair.
+3. **API:** `GET /v1/conta/aparelhos` e `DELETE /v1/conta/aparelhos/{id}`; `nome_dispositivo` opcional no `verificar`.
+4. **Resposta neutra:** CPF sem cadastro recebe 1 ou 2 contatos falsos, estáveis (HMAC do documento com o segredo do BFF). O envio não envia nada e a verificação nunca valida, mas as tentativas e os bloqueios contam como no caso real.
+5. **Limite por IP** em `iniciar` (20/15 min) e `enviar-codigo` (10/15 min), com o IP guardado só como hash. O IP vem de um header configurável (`BFF_IP_HEADER`), a ser definido pelo Nginx (T4); sem ele, vale o IP da conexão. Sem limite por documento em `iniciar`, para ninguém travar o login de outra pessoa.
+6. **Sem captcha** nesta etapa.
+
+## Consequências
+- (+) RN-06 e RF-008 valem de verdade, e a revogação é imediata.
+- (+) CPF sem cadastro é indistinguível pela forma da resposta e pelo comportamento (testado).
+- (−) Leitura e gravação da lista de aparelhos não são atômicas: dois logins simultâneos do mesmo documento podem passar de 5 por um instante.
+- (−) Uma leitura extra no Redis por requisição autenticada.
+- (−) Quem espera um código de um CPF sem cadastro não recebe nada (o texto "Se houver cadastro, enviaremos o código" cobre isso).
+- (−) **Atrás de CGNAT** (vários assinantes no mesmo IP público) o limite por IP pode atingir usuários legítimos; os valores são constantes em `app/services/auth.py`.
+- (−) Cliente real sem nenhum contato cadastrado recebe lista vazia, enquanto CPF falso recebe contatos (canal lateral raro; esse cliente não consegue entrar de qualquer forma).
+- Pendente: a tela de aparelhos no app (não há design aprovado; a tela 12 do design é do RF-044, Wi-Fi) e o app enviar `nome_dispositivo`.
