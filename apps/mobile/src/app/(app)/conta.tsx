@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useAparelhos } from '../../api/hooks';
 import { Icone } from '../../components/Icone';
 import { s } from '../../components/ui';
 import { useSessao } from '../../session/store';
@@ -23,6 +24,7 @@ function Linha({ titulo, detalhe, onPress, ultima }: { titulo: string; detalhe?:
 
 export default function Conta() {
   const { nome, contratos, sair } = useSessao();
+  const aparelhos = useAparelhos();
   const iniciais = (nome ?? '').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('');
 
   return (
@@ -37,6 +39,15 @@ export default function Conta() {
         <Text style={[s.textoMudo, s.forte, { fontSize: 12, paddingHorizontal: 4 }]}>CONTRATO</Text>
         <View style={{ backgroundColor: cores.surface, borderRadius: raio.xl, paddingHorizontal: 16 }}>
           <Linha titulo="Trocar de contrato" detalhe={`${contratos.length} contrato${contratos.length > 1 ? 's' : ''}`} onPress={() => router.push('/contratos')} ultima />
+        </View>
+        <Text style={[s.textoMudo, s.forte, { fontSize: 12, paddingHorizontal: 4, marginTop: 6 }]}>SEGURANÇA</Text>
+        <View style={{ backgroundColor: cores.surface, borderRadius: raio.xl, paddingHorizontal: 16 }}>
+          <Linha
+            titulo="Aparelhos com acesso à conta"
+            detalhe={aparelhos.data ? String(aparelhos.data.length) : undefined}
+            onPress={() => router.push('/aparelhos')}
+            ultima
+          />
         </View>
         <Pressable
           accessibilityRole="button"

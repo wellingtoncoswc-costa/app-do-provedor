@@ -8,7 +8,7 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 | RF-003 | RN-04 | UC-01 | OB-04 | — |
 | RF-004 | RN-05 | UC-02 | — | — |
 | RF-005, RF-006 | RN-03 | UC-01 | — | `test_RF005_situacao_do_contrato` |
-| RF-008, RF-009 | RN-06, RN-31 | — | LGPD | RF-008/RN-06: `test_aparelhos.py`, `test_api_aparelhos.py` (RF-009 pendente; tela do app sem design) |
+| RF-008, RF-009 | RN-06, RN-31 | — | LGPD | RF-008/RN-06: `test_aparelhos.py`, `test_api_aparelhos.py`; app: `aparelhos.tsx`, `format.test.ts` (RF-009 pendente) |
 | RF-010, RF-011 | RN-10, RN-11 | UC-03 | OB-02 | — |
 | RF-012, RF-013 | — | UC-05 | OB-01 | — |
 | RF-014, RF-015 | RN-12, RN-13 | UC-03 | OB-02 | — |

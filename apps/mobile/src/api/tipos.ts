@@ -25,6 +25,9 @@ export type Fatura = {
   pdf_url: string | null;
 };
 
+/** Aparelho com acesso à conta (RF-008). `id` identifica a sessão; `atual` é o aparelho que está usando o app. */
+export type Aparelho = { id: string; nome: string; criado_em: number; ultimo_uso: number; atual: boolean };
+
 export type Pix = { fatura_id: number; copia_e_cola: string; qrcode_imagem: string | null };
 export type Conexao = { online: boolean; mensagem: string };
 

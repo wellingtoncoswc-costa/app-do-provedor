@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 
-import { idAparelho, lerRefresh, useSessao } from '../session/store';
-import type { Conexao, Contrato, Fatura, IniciarSaida, Pix, SessaoSaida, Tokens } from './tipos';
+import { idAparelho, lerRefresh, nomeAparelho, useSessao } from '../session/store';
+import type { Aparelho, Conexao, Contrato, Fatura, IniciarSaida, Pix, SessaoSaida, Tokens } from './tipos';
 import { ErroApi } from './tipos';
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiUrl?: string; tenantId?: string };
@@ -67,8 +67,15 @@ export const api = {
   enviarCodigo: (desafio: string, contatoId: number) =>
     bruto<void>('POST', '/v1/auth/enviar-codigo', { desafio, contato_id: contatoId }),
   verificar: async (desafio: string, codigo: string) =>
-    bruto<SessaoSaida>('POST', '/v1/auth/verificar', { desafio, codigo, dispositivo: await idAparelho() }),
+    bruto<SessaoSaida>('POST', '/v1/auth/verificar', {
+      desafio,
+      codigo,
+      dispositivo: await idAparelho(),
+      nome_dispositivo: nomeAparelho(),
+    }),
   contratos: () => autenticado<Contrato[]>('GET', '/v1/contratos'),
+  aparelhos: () => autenticado<Aparelho[]>('GET', '/v1/conta/aparelhos'),
+  revogarAparelho: (id: string) => autenticado<void>('DELETE', `/v1/conta/aparelhos/${encodeURIComponent(id)}`),
   faturas: (contratoId: number, situacao: 'abertas' | 'pagas') =>
     autenticado<Fatura[]>('GET', `/v1/contratos/${contratoId}/faturas?situacao=${situacao}`),
   pix: (contratoId: number, faturaId: number) =>
@@ -84,6 +91,10 @@ export const MENSAGENS: Record<string, string> = {
   CONTRATOS_CANCELADOS: 'Não encontramos contrato ativo neste documento. Fale com a Vip\'s Fibra.',
   DESAFIO_INVALIDO: 'O tempo para entrar expirou. Comece de novo.',
   ERP_INDISPONIVEL: 'Não conseguimos falar com o sistema agora. Tente em instantes.',
+  LIMITE_DE_TENTATIVAS: 'Muitas tentativas por aqui. Aguarde alguns minutos e tente novamente.',
+  CANAL_NAO_SUPORTADO: 'Não conseguimos enviar o código por este contato. Escolha outro.',
+  OTP_INDISPONIVEL: 'Não conseguimos enviar o código agora. Tente de novo em instantes.',
+  APARELHO_NAO_ENCONTRADO: 'Este aparelho já não tem acesso à conta.',
 };
 
 export function mensagemDeErro(e: unknown): string {

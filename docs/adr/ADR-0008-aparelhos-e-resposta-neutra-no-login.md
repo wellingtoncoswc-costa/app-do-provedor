@@ -13,7 +13,7 @@
 2. **Revogação imediata:** o JWT carrega `fam` e a dependência `sessao` consulta se a família foi revogada (uma leitura no Redis por requisição). Revogar o aparelho atual equivale a sair.
 3. **API:** `GET /v1/conta/aparelhos` e `DELETE /v1/conta/aparelhos/{id}`; `nome_dispositivo` opcional no `verificar`.
 4. **Resposta neutra:** CPF sem cadastro recebe 1 ou 2 contatos falsos, estáveis (HMAC do documento com o segredo do BFF). O envio não envia nada e a verificação nunca valida, mas as tentativas e os bloqueios contam como no caso real.
-5. **Limite por IP** em `iniciar` (20/15 min) e `enviar-codigo` (10/15 min), com o IP guardado só como hash. O IP vem de um header configurável (`BFF_IP_HEADER`), a ser definido pelo Nginx (T4); sem ele, vale o IP da conexão. Sem limite por documento em `iniciar`, para ninguém travar o login de outra pessoa.
+5. **Limites pensados para CGNAT.** A Vip's usa CGNAT: muitos assinantes dividem o mesmo IP público, então o limite por IP é só anti-inundação e alto (`iniciar` 300 e `enviar-codigo` 60 por 15 min, configuráveis por `BFF_LIMITE_IP_*`). A proteção de custo e de spam é o **teto global de envios de OTP por tenant** (500/hora, `BFF_LIMITE_GLOBAL_ENVIOS_HORA`), além dos 3 envios por documento a cada 15 min. O IP é guardado só como hash e vem de um header configurável (`BFF_IP_HEADER`, definido pelo Nginx na T4). Sem limite por documento em `iniciar`, para ninguém travar o login de outra pessoa. Passando de qualquer limite: 429 `LIMITE_DE_TENTATIVAS` com `Retry-After`; o teto global registra um aviso por janela, sem dado pessoal.
 6. **Sem captcha** nesta etapa.
 
 ## Consequências
@@ -22,6 +22,6 @@
 - (−) Leitura e gravação da lista de aparelhos não são atômicas: dois logins simultâneos do mesmo documento podem passar de 5 por um instante.
 - (−) Uma leitura extra no Redis por requisição autenticada.
 - (−) Quem espera um código de um CPF sem cadastro não recebe nada (o texto "Se houver cadastro, enviaremos o código" cobre isso).
-- (−) **Atrás de CGNAT** (vários assinantes no mesmo IP público) o limite por IP pode atingir usuários legítimos; os valores são constantes em `app/services/auth.py`.
+- (−) O teto global é um disjuntor: se for atingido (ataque ou pico legítimo), **ninguém** consegue pedir código até a janela de 1 h virar. Os valores são palpites e precisam ser ajustados com o volume real de logins.
 - (−) Cliente real sem nenhum contato cadastrado recebe lista vazia, enquanto CPF falso recebe contatos (canal lateral raro; esse cliente não consegue entrar de qualquer forma).
-- Pendente: a tela de aparelhos no app (não há design aprovado; a tela 12 do design é do RF-044, Wi-Fi) e o app enviar `nome_dispositivo`.
+- App: a linha "Aparelhos com acesso à conta" (tela 15 do design) abre a tela `aparelhos.tsx`, que segue o padrão visual da lista da tela 12; o app envia `nome_dispositivo` (via `expo-device`) no login.

@@ -42,3 +42,15 @@ export function documentoCompleto(texto: string): boolean {
   const n = texto.replace(/\D/g, '').length;
   return n === 11 || n === 14;
 }
+
+/** "Último uso" de um aparelho a partir de timestamps em segundos: "Agora", "Há 5 min", "Ontem", "Há 4 dias" ou a data. */
+export function formatarUltimoUso(ultimoUso: number, agora: number = Math.floor(Date.now() / 1000)): string {
+  const seg = Math.max(0, agora - ultimoUso);
+  if (seg < 60) return 'Agora';
+  if (seg < 3600) return `Há ${Math.floor(seg / 60)} min`;
+  if (seg < 86400) return `Há ${Math.floor(seg / 3600)} h`;
+  if (seg < 2 * 86400) return 'Ontem';
+  if (seg < 7 * 86400) return `Há ${Math.floor(seg / 86400)} dias`;
+  const d = new Date(ultimoUso * 1000);
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
