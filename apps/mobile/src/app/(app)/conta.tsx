@@ -49,6 +49,10 @@ export default function Conta() {
             ultima
           />
         </View>
+        <Text style={[s.textoMudo, s.forte, { fontSize: 12, paddingHorizontal: 4, marginTop: 6 }]}>PRIVACIDADE</Text>
+        <View style={{ backgroundColor: cores.surface, borderRadius: raio.xl, paddingHorizontal: 16 }}>
+          <Linha titulo="Excluir dados do app" onPress={() => router.push('/excluir-dados')} ultima />
+        </View>
         <Pressable
           accessibilityRole="button"
           onPress={async () => { await sair(); router.replace('/login'); }}

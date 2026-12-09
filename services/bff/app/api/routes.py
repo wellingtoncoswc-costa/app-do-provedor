@@ -122,6 +122,12 @@ async def revogar_aparelho(aparelho_id: str, t: Tenant, s: Annotated[Sessao, Dep
         raise HTTPException(404, detail={"codigo": "APARELHO_NAO_ENCONTRADO"})
 
 
+@router.delete("/conta/dados", status_code=204)
+async def excluir_dados(t: Tenant, s: Annotated[Sessao, Depends(sessao)]) -> None:
+    """RF-009 / RN-31: o assinante apaga os dados do app (sessões e aparelhos) e é deslogado. Não afeta o contrato."""
+    await t.auth.excluir_dados(s.documento)
+
+
 @router.get("/contratos", response_model=list[ContratoSaida])
 async def contratos(t: Tenant, s: Annotated[Sessao, Depends(sessao)]) -> list[ContratoSaida]:
     try:

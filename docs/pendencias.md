@@ -62,6 +62,14 @@ Pronto no código, **nada implantado**. Falta, nesta ordem:
 5. Só depois esvaziar a lista de piloto.
 Limitações conhecidas: sem limite de conexões WebSocket por documento; um assinante com vários contratos tem uma conversa só; anexos aparecem como aviso (T6b); sem push (T6c); os atalhos e o cartão de senha do Wi-Fi do design 13 são da T7.
 
+## RF-009 — excluir dados do app (PR)
+Pronto no código; nada implantado. Falta:
+1. **Política de privacidade e termos** (URL pública, exigida pelas lojas) precisam descrever: o que a exclusão apaga, que o **chat é mantido como registro de atendimento** e **como pedir a exclusão das conversas** (hoje é manual, pela Vip's Fibra; definir o canal e o prazo).
+2. **Google Play** pede também uma **URL web** para solicitar a exclusão da conta/dados (formulário de Segurança dos dados) e **Apple** exige a exclusão iniciada no app (feita). Definir a página.
+3. Quando entrarem **push (T6c), preferências e histórico de testes (T8)**, incluí-los em `AuthService.excluir_dados` (RN-31).
+4. Refresh tokens criados antes deste PR não têm o índice e só expiram sozinhos (até 90 dias). Em produção não havia assinantes reais.
+5. A tela nunca foi vista num celular. A confirmação é só um diálogo (sem novo OTP).
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 

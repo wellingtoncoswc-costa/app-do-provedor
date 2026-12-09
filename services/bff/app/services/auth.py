@@ -245,6 +245,11 @@ class AuthService:
         await self._store.set(self._k("aparelhos", doc), json.dumps(lista), self._refresh_ttl)
 
     async def _revogar_familia(self, familia: str) -> None:
+        """Revoga a família E apaga o refresh dela: o registro guarda o CPF em texto por até 90 dias (minimização)."""
+        atual = await self._store.get(self._k("refresh-de", familia))
+        if atual:
+            await self._store.delete(self._k("refresh", atual))
+            await self._store.delete(self._k("refresh-de", familia))
         await self._store.set(self._k("familia-revogada", familia), "1", self._refresh_ttl)
 
     async def _registrar_aparelho(self, doc: str, dispositivo: str, nome: str, familia: str) -> None:
@@ -279,6 +284,20 @@ class AuthService:
         await self._gravar_aparelhos(doc, restantes)
         return True
 
+    async def excluir_dados(self, doc: str) -> int:
+        """RF-009 / RN-31: apaga os dados de sessão do app deste documento e desloga todos os aparelhos.
+
+        Não toca nos bloqueios de segurança (bloqueio/tentativas/envios do OTP, RN-01): excluir os dados não pode
+        servir para escapar deles. Não afeta o contrato nem o SGP. O histórico do chat fica no AbbyChat como
+        registro de atendimento (decisão do controlador). Devolve quantos aparelhos foram removidos.
+        """
+        lista = await self._ler_aparelhos(doc)
+        for a in lista:
+            await self._revogar_familia(str(a["fam"]))
+        await self._store.delete(self._k("aparelhos", doc))
+        log.info("Exclusão de dados do app atendida (tenant=%s, aparelhos=%d)", self.tenant_id, len(lista))
+        return len(lista)
+
     async def familia_ativa(self, familia: str) -> bool:
         return await self._store.get(self._k("familia-revogada", familia)) is None
 
@@ -311,6 +330,8 @@ class AuthService:
             json.dumps({"doc": cliente.documento, "dev": dispositivo, "fam": familia}),
             self._refresh_ttl,
         )
+        # índice família -> refresh atual: permite apagar o refresh (que tem o CPF) ao revogar ou excluir os dados
+        await self._store.set(self._k("refresh-de", familia), _h(refresh), self._refresh_ttl)
         return Tokens(access, refresh, agora + self._access_ttl)
 
     async def renovar(self, refresh: str, dispositivo: str) -> Tokens:
