@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.api.deps import Sessao, contrato_autorizado, sessao, tenant
 from app.api.schemas import (
@@ -24,7 +24,7 @@ from app.domain.documento import DocumentoInvalido
 from app.domain.models import Contrato
 from app.ports.erp import ErpIndisponivel
 from app.ports.otp import CanalNaoSuportado, OtpIndisponivel
-from app.services.auth import AuthErro
+from app.services.auth import LIMITE_IP_ENVIAR, LIMITE_IP_INICIAR, AuthErro
 from app.services.faturas import FaturaNaoEncontrada
 
 router = APIRouter(prefix="/v1")
@@ -32,7 +32,15 @@ Tenant = Annotated[TenantServices, Depends(tenant)]
 
 
 def _erro_auth(exc: AuthErro) -> HTTPException:
-    return HTTPException(exc.status, detail={"codigo": exc.codigo})
+    headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+    return HTTPException(exc.status, detail={"codigo": exc.codigo}, headers=headers)
+
+
+def _ip(request: Request) -> str:
+    header = request.app.state.container.ip_header
+    if header and (valor := request.headers.get(header, "").split(",")[0].strip()):
+        return valor
+    return request.client.host if request.client else "desconhecido"
 
 
 def _erp_fora() -> HTTPException:
@@ -44,9 +52,12 @@ def _contrato(c: Contrato) -> ContratoSaida:
 
 
 @router.post("/auth/iniciar", response_model=IniciarSaida)
-async def iniciar(entrada: IniciarEntrada, t: Tenant) -> IniciarSaida:
+async def iniciar(entrada: IniciarEntrada, t: Tenant, request: Request) -> IniciarSaida:
     try:
+        await t.auth.limitar_ip("iniciar", _ip(request), LIMITE_IP_INICIAR)
         desafio, contatos = await t.auth.iniciar(entrada.documento)
+    except AuthErro as exc:
+        raise _erro_auth(exc) from exc
     except DocumentoInvalido as exc:
         raise HTTPException(422, detail={"codigo": "DOCUMENTO_INVALIDO"}) from exc
     except ErpIndisponivel as exc:
@@ -55,8 +66,9 @@ async def iniciar(entrada: IniciarEntrada, t: Tenant) -> IniciarSaida:
 
 
 @router.post("/auth/enviar-codigo", status_code=204)
-async def enviar_codigo(entrada: EnviarCodigoEntrada, t: Tenant) -> None:
+async def enviar_codigo(entrada: EnviarCodigoEntrada, t: Tenant, request: Request) -> None:
     try:
+        await t.auth.limitar_ip("enviar", _ip(request), LIMITE_IP_ENVIAR)
         await t.auth.enviar_codigo(entrada.desafio, entrada.contato_id)
     except AuthErro as exc:
         raise _erro_auth(exc) from exc

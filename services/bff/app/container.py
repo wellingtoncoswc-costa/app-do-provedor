@@ -48,8 +48,9 @@ class TenantServices:
 
 
 class Container:
-    def __init__(self, tenants: dict[str, TenantServices]) -> None:
+    def __init__(self, tenants: dict[str, TenantServices], ip_header: str | None = None) -> None:
         self.tenants = tenants
+        self.ip_header = ip_header
 
     @classmethod
     def montar(
@@ -82,4 +83,4 @@ class Container:
                 ),
                 faturas=FaturasService(erp),
             )
-        return cls(servicos)
+        return cls(servicos, settings.ip_header)
