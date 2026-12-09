@@ -29,15 +29,15 @@ Ações com efeito no SGP de **produção** (não há homologação). Fazer com 
 4. Captcha invisível: só se houver abuso depois da resposta neutra e dos limites.
 5. A tela de aparelhos reaproveita o padrão visual da tela 12 (a tela 15 só tem a linha de entrada); se o design quiser outra aparência, ajustar.
 
-## T4 — infra de produção do BFF (PR empilhado sobre o #8)
-Nada foi aplicado no servidor. Falta, nesta ordem (detalhes em `docs/deploy-producao.md`):
-1. **Wellington:** criar `infra/prod.env` com um `BFF_JWT_SECRET` **novo** (não reutilizar o de desenvolvimento) e definir pelo menos um canal de OTP; sem isso o BFF de produção recusa subir.
-2. **Wellington (sudo):** Nginx só na porta 80, `certbot certonly --nginx -d api-app.vipsfibra.com.br`, depois o Nginx definitivo (`nginx -t` antes do reload).
-3. **Claude, com confirmação:** `docker compose -p abby-assinante-prod ... up -d --build`, verificação e comparação do `docker ps`/portas antes e depois.
-4. **Backup:** agendar `infra/backup-redis.sh` no cron e testar a restauração.
-5. **Decisões:** usar Sentry (precisa de conta e DSN; fica desligado sem `BFF_SENTRY_DSN`); retenção dos logs do Nginx, que guardam o IP (LGPD).
-6. A URL do BFF em `apps/mobile/tenants/vips-fibra/tenant.json` precisa apontar para `https://api-app.vipsfibra.com.br` (T5).
-7. Limitações: o `nginx -t` foi validado só com configuração temporária (sintaxe), a imagem foi só construída (nunca executada) e o compose foi só validado.
+## T4 — infra de produção do BFF (PR #9) — **no ar em 2026-12-09**
+Feito: Nginx + TLS (Let's Encrypt, vence em 09/03/2027), BFF e Redis no projeto `abby-assinante-prod`, OTP por e-mail (SMTP Titan, autenticação validada e e-mail de teste enviado), backup diário do Redis no cron (03:17, retenção de 7 dias). O resto do servidor não foi alterado (conferido por `docker ps`, portas e redes antes/depois).
+Falta:
+1. **Confirmar que o e-mail de teste chegou** e em qual pasta (caixa de entrada ou spam). Se cair em spam, conferir **SPF e DKIM** de `vipsfibra.com.br` no Titan.
+2. **WhatsApp:** mesclar e implantar telecomia#105, definir `APP_OTP_API_KEY`, aprovar o template de Autenticação e preencher `BFF_ABBYCHAT_OTP_*` em `infra/prod.env`. Hoje só quem tem e-mail cadastrado consegue entrar; celular recebe `CANAL_NAO_SUPORTADO`.
+3. `HEAD /saude` e `HEAD /pronto` devolvem 405: um monitor de disponibilidade por `HEAD` acharia o BFF fora do ar. Aceitar `HEAD` ou monitorar por `GET`.
+4. A URL do BFF em `apps/mobile/tenants/vips-fibra/tenant.json` precisa apontar para `https://api-app.vipsfibra.com.br` (T5).
+5. **Decisões:** usar Sentry (precisa de conta e DSN; desligado sem `BFF_SENTRY_DSN`); retenção dos logs do Nginx, que guardam o IP (LGPD).
+6. O backup fica na mesma máquina que o Redis: copiar para fora do servidor se a sobrevivência a uma falha do disco importar. O arquivo contém CPF/CNPJ (chaves do Redis): trate como dado pessoal.
 
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
