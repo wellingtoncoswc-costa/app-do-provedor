@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     # Header com o IP real do cliente, definido pelo proxy (ex.: X-Real-IP do Nginx). Vazio = IP da conexão.
     # ponytail: só configure atrás de um proxy que SOBRESCREVE o header; senão o cliente forja o IP.
     ip_header: str | None = None
+    sentry_dsn: str | None = None
+    log_nivel: str = "INFO"
     # A Vip's usa CGNAT: muitos assinantes dividem o mesmo IP público, então o limite por IP é só anti-inundação.
     # A proteção de custo/spam é o teto global de envios de OTP por tenant.
     limite_ip_iniciar: int = 300

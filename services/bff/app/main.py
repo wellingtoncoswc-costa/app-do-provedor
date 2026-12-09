@@ -3,17 +3,22 @@ from __future__ import annotations
 import os
 
 from dotenv import dotenv_values
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
+from fastapi.responses import JSONResponse
 
 from app.api.routes import router
 from app.config import Settings, carregar_tenants
 from app.container import Container
+from app.observabilidade import RegistroDeAcesso, configurar_logs, iniciar_sentry
 
 
 def criar_app(container: Container | None = None) -> FastAPI:
     app = FastAPI(title="Abby Assinante BFF", version="0.1.0")
+    app.add_middleware(RegistroDeAcesso)
     if container is None:
         settings = Settings()
+        configurar_logs(settings.log_nivel)
+        iniciar_sentry(settings)
         container = Container.montar(
             settings,
             carregar_tenants(
@@ -26,5 +31,15 @@ def criar_app(container: Container | None = None) -> FastAPI:
     @app.get("/saude", include_in_schema=False)
     async def saude() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/pronto", include_in_schema=False)
+    async def pronto() -> Response:
+        """Readiness: o Redis responde? Sem detalhes na resposta (podem trazer host e credenciais)."""
+        try:
+            if container.store is not None:
+                await container.store.get("pronto")
+        except Exception:
+            return JSONResponse({"status": "indisponivel"}, status_code=503)
+        return JSONResponse({"status": "ok"})
 
     return app
