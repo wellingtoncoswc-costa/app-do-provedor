@@ -43,7 +43,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | ID | Regra |
 |---|---|
 | RN-30 | O status da conexão vem da sessão PPPoE/IPoE no SGP. **[validar no spike]** Como alternativa, usa-se o último inform da CPE no ACS. |
-| RN-31 | A exclusão dos dados do app remove aparelhos, tokens de push, preferências e histórico de testes. Dados fiscais e contratuais seguem a retenção legal no SGP. |
+| RN-31 | A exclusão dos dados do app remove aparelhos, tokens de push, preferências e histórico de testes. Dados fiscais e contratuais seguem a retenção legal no SGP. O histórico do chat **não** é apagado: fica no AbbyChat como registro de atendimento (decisão do controlador, 2026-12-09) e a tela informa isso. A exclusão não apaga os bloqueios de segurança do OTP (RN-01). |
 | RN-32 | O teste no celular usa o servidor de teste do tenant (dentro do AS do provedor), por padrão com 10 s de download, 10 s de upload e múltiplas conexões. |
 | RN-33 | O teste na CPE só é oferecido se o modelo constar como compatível com o diagnóstico TR-143. No máximo 3 testes na CPE por contrato por hora. |
 | RN-34 | Se o celular estiver em dados móveis, o teste roda, mas o resultado recebe a marcação "não representa sua conexão de fibra" e não entra nas métricas do contrato. |

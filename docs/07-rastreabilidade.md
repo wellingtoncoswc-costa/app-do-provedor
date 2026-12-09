@@ -8,7 +8,7 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 | RF-003 | RN-04 | UC-01 | OB-04 | — |
 | RF-004 | RN-05 | UC-02 | — | — |
 | RF-005, RF-006 | RN-03 | UC-01 | — | `test_RF005_situacao_do_contrato` |
-| RF-008, RF-009 | RN-06, RN-31 | — | LGPD | RF-008/RN-06: `test_aparelhos.py`, `test_api_aparelhos.py`; app: `aparelhos.tsx`, `format.test.ts` (RF-009 pendente) |
+| RF-008, RF-009 | RN-06, RN-31 | — | LGPD | RF-008/RN-06: `test_aparelhos.py`, `test_api_aparelhos.py`; app: `aparelhos.tsx`, `format.test.ts` RF-009/RN-31: `test_excluir_dados.py` (BFF), `exclusao.test.ts` e `store.test.ts` (app) |
 | RF-010, RF-011 | RN-10, RN-11 | UC-03 | OB-02 | — |
 | RF-012, RF-013 | — | UC-05 | OB-01 | — |
 | RF-014, RF-015 | RN-12, RN-13 | UC-03 | OB-02 | — |
@@ -25,3 +25,4 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 | RF-047, RF-048 | RN-49 | UC-12 | OB-01 | — |
 | RF-080 a RF-087 | RN-80 a RN-84, RN-62 | UC-11, UC-13 | OB-01 | — |
 | RF-050, RF-052, RF-053 | RN-50, RN-52 | — | — | `test_chat_api.py`, `test_chat_adaptadores.py` (BFF); AbbyChat: `test_app_chat.py`. Tela do app: T6a parte C. RF-051 (mídia) e RF-054 (push): T6b/T6c |
+| RF-051 | RN-51 | — | — | `test_chat_midia_dominio.py`, `test_chat_midia_adaptador.py`, `test_chat_anexos_api.py` (BFF); AbbyChat: `test_app_chat_midia.py`. Tela do app: T6b parte C |

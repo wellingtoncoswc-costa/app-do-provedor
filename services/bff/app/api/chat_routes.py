@@ -8,13 +8,29 @@ import secrets
 import time
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Path,
+    Query,
+    Request,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+)
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
 
 from app.api.deps import Sessao, sessao
 from app.api.deps import container as obter_container
 from app.container import Container
-from app.ports.chat import ChatIndisponivel
+from app.domain.midia import MAX_BYTES, MAX_BYTES_AUDIO, detectar
+from app.ports.chat import AnexoNaoEncontrado, AnexoRecusado, ChatIndisponivel
 from app.services.auth import AuthErro
 from app.services.chat import ChatForaDoPiloto, ChatService, LimiteMensagens, normalizar_documento
 
@@ -39,7 +55,14 @@ def _chat(c: Container) -> ChatService:
     return c.chat
 
 
+_RECUSAS = {"TIPO_NAO_SUPORTADO": 415, "ARQUIVO_GRANDE": 413, "COTA_DIARIA": 429}
+
+
 def _erro(exc: Exception) -> HTTPException:
+    if isinstance(exc, AnexoRecusado):
+        return HTTPException(_RECUSAS.get(exc.codigo, 502), detail={"codigo": exc.codigo})
+    if isinstance(exc, AnexoNaoEncontrado):
+        return HTTPException(404, detail={"codigo": "ANEXO_NAO_ENCONTRADO"})
     if isinstance(exc, ChatForaDoPiloto):
         return HTTPException(403, detail={"codigo": "CHAT_INDISPONIVEL"})
     if isinstance(exc, LimiteMensagens):
@@ -72,6 +95,53 @@ async def historico(
         return await chat.historico(s.documento, apos, limite)
     except (ChatForaDoPiloto, ChatIndisponivel) as exc:
         raise _erro(exc) from None
+
+
+@router.post("/v1/chat/anexos", status_code=202)
+async def anexar(
+    s: Annotated[Sessao, Depends(sessao)],
+    c: Annotated[Container, Depends(obter_container)],
+    client_msg_id: Annotated[str, Form(min_length=8, max_length=64)],
+    file: Annotated[UploadFile, File()],
+    legenda: Annotated[str | None, Form(max_length=500)] = None,
+) -> dict[str, bool]:
+    """Envia imagem, PDF ou áudio. O tipo vem dos BYTES (o MIME e o nome enviados não valem); o documento, da sessão."""
+    chat = _chat(c)
+    dados = await file.read(MAX_BYTES + 1)  # nunca carrega mais que o teto
+    tipo = detectar(dados)
+    if tipo is None:
+        raise HTTPException(415, detail={"codigo": "TIPO_NAO_SUPORTADO"})
+    if len(dados) > (MAX_BYTES_AUDIO if tipo.categoria == "audio" else MAX_BYTES):
+        raise HTTPException(413, detail={"codigo": "ARQUIVO_GRANDE"})
+    nome = (file.filename or "arquivo").replace("\\", "/").rsplit("/", 1)[-1][:120]
+    try:
+        await chat.anexar(s.tenant, s.documento, legenda, client_msg_id, nome, dados, tipo.mime)
+    except (ChatForaDoPiloto, LimiteMensagens, ChatIndisponivel, AnexoRecusado) as exc:
+        raise _erro(exc) from None
+    return {"ok": True}
+
+
+@router.get("/v1/chat/anexos/{mensagem_id}/{indice}")
+async def baixar_anexo(
+    mensagem_id: Annotated[int, Path(ge=1)],
+    indice: Annotated[int, Path(ge=0, le=50)],
+    s: Annotated[Sessao, Depends(sessao)],
+    c: Annotated[Container, Depends(obter_container)],
+) -> StreamingResponse:
+    """Baixa um anexo do histórico do PRÓPRIO assinante, em stream. Só repassa tipos da lista fechada."""
+    chat = _chat(c)
+    try:
+        arq = await chat.baixar_anexo(s.documento, mensagem_id, indice)
+    except (ChatForaDoPiloto, ChatIndisponivel, AnexoNaoEncontrado) as exc:
+        raise _erro(exc) from None
+    cab = {
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, max-age=3600",
+        "Content-Disposition": "inline",
+    }
+    if arq.tamanho > 0:
+        cab["Content-Length"] = str(arq.tamanho)
+    return StreamingResponse(arq.iterar(), media_type=arq.tipo, headers=cab, background=BackgroundTask(arq.fechar))
 
 
 @router.post("/internal/chat/saida", status_code=204, include_in_schema=False)

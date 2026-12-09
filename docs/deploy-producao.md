@@ -103,7 +103,7 @@ O chat é um canal do AbbyChat (ADR-0003, ADR-0009), **desligado por padrão** n
 
 1. **AbbyChat:** mesclar e implantar o PR do canal `app` (ver `docs/APP_CHAT.md` do repositório dele). Guardar uma cópia do `.env` **fora** da pasta do projeto e conferir que ele existe antes do `compose up`. Definir `APP_CHAT_API_KEY`, `APP_CHAT_BFF_URL` (`http://abby-assinante-prod-bff-1:8000`) e `APP_CHAT_BFF_KEY`; `docker compose up -d --no-deps backend`.
 2. **Chaves iguais nos dois lados:** `APP_CHAT_API_KEY` (AbbyChat) = `BFF_CHAT_ABBYCHAT_KEY` (BFF); `APP_CHAT_BFF_KEY` (AbbyChat) = `BFF_CHAT_CALLBACK_KEY` (BFF). Gerar com `python3 -c "import secrets; print(secrets.token_urlsafe(48))"` e **colar direto nos arquivos**.
-3. **Nginx:** reinstalar `infra/nginx/api-app.conf` (bloqueia `/internal/` e libera o WebSocket) com `nginx -t` antes do reload.
+3. **Nginx:** reinstalar `infra/nginx/api-app.conf` (bloqueia `/internal/`, libera o WebSocket e, para a mídia, aceita corpo de até 11 MB **só** em `/v1/chat/anexos`) com `nginx -t` antes do reload. **Reinstalar de novo ao ligar a mídia (T6b)**: sem isso o upload de 5 MB recebe 413 do Nginx.
 4. **BFF:** no `infra/prod.env`, `BFF_CHAT_HABILITADO=true`, as três variáveis e `BFF_CHAT_DOCUMENTOS_PILOTO=<o seu CPF>`; `up -d --build --no-deps bff` com o override de rede.
 5. **Verificar sem enviar nada:** `curl -X POST https://api-app.vipsfibra.com.br/internal/chat/saida` → **404** (nunca 401/204 pela internet); pelo contêiner do BFF, o AbbyChat responde 401 com chave errada na rota `/internal/app-chat/message`.
 6. **Piloto:** testar com o seu CPF (a conversa aparece na fila real dos atendentes e a IA responde, consumindo crédito). Só depois esvaziar a lista para abrir a todos.
