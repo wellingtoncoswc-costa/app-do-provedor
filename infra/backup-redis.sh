@@ -13,9 +13,10 @@ umask 077
 mkdir -p "$DEST"
 chmod 700 "$DEST"
 
-docker exec "$CONTEINER" redis-cli --rdb /tmp/backup.rdb >/dev/null
+docker exec "$CONTEINER" redis-cli --rdb /tmp/backup.rdb >/dev/null 2>&1 || { echo "falha ao gerar o snapshot do Redis" >&2; exit 1; }
 arquivo="$DEST/redis-$(date +%Y-%m-%d_%H%M).rdb"
 docker cp "$CONTEINER:/tmp/backup.rdb" "$arquivo"
+chmod 600 "$arquivo"   # o docker cp ignora o umask
 docker exec "$CONTEINER" rm -f /tmp/backup.rdb
 
 [ -s "$arquivo" ] || { echo "backup vazio: $arquivo" >&2; rm -f "$arquivo"; exit 1; }
