@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.adapters.otp.abbychat_sender import AbbyChatOtpSender
 from app.adapters.otp.dev_sender import DevOtpSender
+from app.adapters.otp.roteador import RoteadorOtpSender
+from app.adapters.otp.smtp_sender import SmtpOtpSender
 from app.adapters.sgp.client import SgpClient
 from app.adapters.store.memory import MemoryStore
 from app.adapters.store.redis_store import RedisStore
@@ -13,6 +16,27 @@ from app.ports.erp import ErpPort
 from app.ports.otp import KeyValueStore, OtpSender
 from app.services.auth import AuthService
 from app.services.faturas import FaturasService
+
+
+def criar_otp_sender(settings: Settings) -> OtpSender:
+    """Canais configurados no ambiente (AbbyChat/WhatsApp e SMTP/e-mail). Só em dev há o sender de desenvolvimento."""
+    whatsapp = (
+        AbbyChatOtpSender(settings.abbychat_otp_url, settings.abbychat_otp_key)
+        if settings.abbychat_otp_url and settings.abbychat_otp_key
+        else None
+    )
+    email = (
+        SmtpOtpSender(
+            settings.smtp_host, settings.smtp_port, settings.smtp_user, settings.smtp_password, settings.smtp_from
+        )
+        if settings.smtp_host and settings.smtp_user and settings.smtp_password and settings.smtp_from
+        else None
+    )
+    if whatsapp or email:
+        return RoteadorOtpSender(whatsapp, email)
+    if settings.ambiente != "dev":
+        raise RuntimeError("Fora de dev é obrigatório ao menos um canal de OTP (AbbyChat ou SMTP)")
+    return DevOtpSender()
 
 
 @dataclass
@@ -39,9 +63,7 @@ class Container:
         if store is None:
             store = RedisStore(settings.redis_url) if settings.redis_url else MemoryStore()
         if sender is None:
-            if settings.ambiente != "dev":
-                raise RuntimeError("Fora de dev é obrigatório um OtpSender real (AbbyChat/SMS)")
-            sender = DevOtpSender()
+            sender = criar_otp_sender(settings)
         servicos: dict[str, TenantServices] = {}
         for tid, cfg in tenants.items():
             erp = (erps or {}).get(tid) or SgpClient(cfg.sgp_base_url, cfg.sgp_app, cfg.sgp_token)

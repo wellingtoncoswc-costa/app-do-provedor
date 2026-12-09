@@ -22,6 +22,7 @@ from app.container import TenantServices
 from app.domain.documento import DocumentoInvalido
 from app.domain.models import Contrato
 from app.ports.erp import ErpIndisponivel
+from app.ports.otp import CanalNaoSuportado, OtpIndisponivel
 from app.services.auth import AuthErro
 from app.services.faturas import FaturaNaoEncontrada
 
@@ -58,6 +59,10 @@ async def enviar_codigo(entrada: EnviarCodigoEntrada, t: Tenant) -> None:
         await t.auth.enviar_codigo(entrada.desafio, entrada.contato_id)
     except AuthErro as exc:
         raise _erro_auth(exc) from exc
+    except CanalNaoSuportado as exc:
+        raise HTTPException(422, detail={"codigo": "CANAL_NAO_SUPORTADO"}) from exc
+    except OtpIndisponivel as exc:
+        raise HTTPException(502, detail={"codigo": "OTP_INDISPONIVEL"}) from exc
 
 
 @router.post("/auth/verificar", response_model=SessaoSaida)

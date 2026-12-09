@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(min_length=32)
     tenants_file: Path = Path("tenants.json")
     redis_url: str | None = None
+    abbychat_otp_url: str | None = None
+    abbychat_otp_key: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
     access_ttl_segundos: int = 15 * 60
     refresh_ttl_segundos: int = 90 * 24 * 3600
 
