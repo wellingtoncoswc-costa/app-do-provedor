@@ -1,0 +1,34 @@
+# Pendências em aberto
+
+Itens que dependem de decisão ou ação do Wellington e que não bloqueiam o desenvolvimento. Atualizar a cada PR; remover o que for resolvido.
+
+## T1 — Spike do SGP (parte B)
+Ações com efeito no SGP de **produção** (não há homologação). Fazer com fatura/contrato/cartão de teste definidos por ele, caso a caso.
+
+| # | Item | O que falta |
+|---|---|---|
+| 1 | Formato de `Fatura – Gerar PIX` | Uma fatura aberta de teste (já existe) e a confirmação para gerar o Pix. Ajustar `SgpClient.gerar_pix` e os testes. |
+| 3 | `Cartão de Crédito - Cadastrar` só com `payment_token` | Gateway Efí e um cartão de teste; token gerado no aparelho. |
+| 4 | Tempo da baixa do Pix em `Fatura – Listar` | Pagar um Pix real de valor baixo e cronometrar. Define o intervalo do polling. |
+| 7 | Limite de requisições (*rate limit*) do SGP | Teste de carga controlado em horário de baixa; risco para o SGP que atende os assinantes. |
+| — | Status não observados | `contratoStatus` suspenso, reduzido e cancelado; `statusid` de fatura cancelada. Só foram vistos "Ativo", "Gerado" (1) e "Pago" (2). |
+
+## T2 — OTP por WhatsApp e e-mail (PRs app-do-provedor#5 e telecomia#105)
+1. Criar e submeter o template de **Autenticação** no 360dialog/Meta (texto em `docs/APP_OTP_TEMPLATE.md` do PR do AbbyChat).
+2. Mesclar e **implantar** telecomia#105 e definir `APP_OTP_API_KEY` no backend do AbbyChat.
+3. Conta SMTP para o remetente, com **SPF e DKIM** do domínio (senão o e-mail cai em spam).
+4. Preencher `BFF_ABBYCHAT_OTP_URL/KEY` e `BFF_SMTP_*` no `.env` do BFF (valores só no `.env`, nunca no repositório).
+5. Teste ponta a ponta: número e e-mail de teste e um "pode enviar".
+6. SMTP: só STARTTLS (porta 587). SSL direto (465) não é suportado; se o provedor exigir, ampliar o `SmtpOtpSender`.
+7. A rota interna do AbbyChat não deve ficar exposta publicamente sem restrição de IP.
+
+## Contas das lojas (T5)
+Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
+
+## Fluxo de PRs
+- PR #3 (docs do ambiente), #4 (T1 parte A) e #5 (T2) estão abertos e **empilhados**: #5 depende de #4. Mesclar na ordem #3, #4, #5 e trocar a base do #5 para `main`.
+- Enquanto o #3 não for mesclado, o `.gitignore` do `credenciais.md` só existe nele.
+
+## Decisões em aberto
+- Versionar ou não a coleção do SGP (`docs/API-SGP/`) num repositório público. Hoje está só local e não rastreada.
+- E-mail como canal de OTP e e-mail como contato: quem só tem contato que não seja celular, WhatsApp ou e-mail não consegue entrar (ADR-0007).
