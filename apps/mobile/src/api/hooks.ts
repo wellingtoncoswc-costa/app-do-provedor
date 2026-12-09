@@ -8,6 +8,10 @@ export function useContratoAtual() {
   return contratos.find((c) => c.id === contratoId) ?? null;
 }
 
+export function useAparelhos() {
+  return useQuery({ queryKey: ['aparelhos'], queryFn: () => api.aparelhos(), staleTime: 0 });
+}
+
 export function useFaturas(situacao: 'abertas' | 'pagas') {
   const contratoId = useSessao((e) => e.contratoId);
   return useQuery({

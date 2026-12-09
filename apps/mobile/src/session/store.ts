@@ -3,6 +3,7 @@
  * (Keychain/Keystore, RNF-007); o access token só em memória.
  */
 import * as Crypto from 'expo-crypto';
+import * as Device from 'expo-device';
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 
@@ -55,6 +56,11 @@ export const useSessao = create<Estado>((set) => ({
 
 export async function lerRefresh(): Promise<string | null> {
   return SecureStore.getItemAsync(CHAVE_REFRESH);
+}
+
+/** Nome mostrado na lista de aparelhos da conta (RF-008). Só o nome que o usuário deu ao celular ou o modelo. */
+export function nomeAparelho(): string {
+  return Device.deviceName ?? Device.modelName ?? 'Aparelho';
 }
 
 /** ID estável do aparelho, usado para prender o refresh token a este celular. */

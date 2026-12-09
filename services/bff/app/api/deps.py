@@ -31,9 +31,10 @@ class Sessao:
     documento: str
     contratos: tuple[int, ...]
     dispositivo: str
+    familia: str
 
 
-def sessao(
+async def sessao(
     t: Annotated[TenantServices, Depends(tenant)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> Sessao:
@@ -45,9 +46,12 @@ def sessao(
         raise HTTPException(exc.status, detail={"codigo": exc.codigo}) from exc
     if dados.get("ten") != t.config_id:  # RN-71: token de um tenant não vale em outro
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail={"codigo": "TENANT_INCORRETO"})
+    familia = str(dados.get("fam", ""))
+    if not familia or not await t.auth.familia_ativa(familia):  # RF-008: aparelho revogado perde o acesso na hora
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail={"codigo": "SESSAO_INVALIDA"})
     contratos = dados.get("ctr")
     assert isinstance(contratos, list)
-    return Sessao(str(dados["sub"]), tuple(int(c) for c in contratos), str(dados.get("dev", "")))
+    return Sessao(str(dados["sub"]), tuple(int(c) for c in contratos), str(dados.get("dev", "")), familia)
 
 
 def contrato_autorizado(contrato_id: int, s: Annotated[Sessao, Depends(sessao)]) -> int:

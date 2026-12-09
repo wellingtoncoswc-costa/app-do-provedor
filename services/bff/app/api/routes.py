@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.api.deps import Sessao, contrato_autorizado, sessao, tenant
 from app.api.schemas import (
+    AparelhoSaida,
     ConexaoSaida,
     ContratoSaida,
     EnviarCodigoEntrada,
@@ -31,7 +32,15 @@ Tenant = Annotated[TenantServices, Depends(tenant)]
 
 
 def _erro_auth(exc: AuthErro) -> HTTPException:
-    return HTTPException(exc.status, detail={"codigo": exc.codigo})
+    headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+    return HTTPException(exc.status, detail={"codigo": exc.codigo}, headers=headers)
+
+
+def _ip(request: Request) -> str:
+    header = request.app.state.container.ip_header
+    if header and (valor := request.headers.get(header, "").split(",")[0].strip()):
+        return valor
+    return request.client.host if request.client else "desconhecido"
 
 
 def _erp_fora() -> HTTPException:
@@ -43,9 +52,12 @@ def _contrato(c: Contrato) -> ContratoSaida:
 
 
 @router.post("/auth/iniciar", response_model=IniciarSaida)
-async def iniciar(entrada: IniciarEntrada, t: Tenant) -> IniciarSaida:
+async def iniciar(entrada: IniciarEntrada, t: Tenant, request: Request) -> IniciarSaida:
     try:
+        await t.auth.limitar_ip("iniciar", _ip(request), t.auth.limite_ip_iniciar)
         desafio, contatos = await t.auth.iniciar(entrada.documento)
+    except AuthErro as exc:
+        raise _erro_auth(exc) from exc
     except DocumentoInvalido as exc:
         raise HTTPException(422, detail={"codigo": "DOCUMENTO_INVALIDO"}) from exc
     except ErpIndisponivel as exc:
@@ -54,8 +66,9 @@ async def iniciar(entrada: IniciarEntrada, t: Tenant) -> IniciarSaida:
 
 
 @router.post("/auth/enviar-codigo", status_code=204)
-async def enviar_codigo(entrada: EnviarCodigoEntrada, t: Tenant) -> None:
+async def enviar_codigo(entrada: EnviarCodigoEntrada, t: Tenant, request: Request) -> None:
     try:
+        await t.auth.limitar_ip("enviar", _ip(request), t.auth.limite_ip_enviar)
         await t.auth.enviar_codigo(entrada.desafio, entrada.contato_id)
     except AuthErro as exc:
         raise _erro_auth(exc) from exc
@@ -68,7 +81,9 @@ async def enviar_codigo(entrada: EnviarCodigoEntrada, t: Tenant) -> None:
 @router.post("/auth/verificar", response_model=SessaoSaida)
 async def verificar(entrada: VerificarEntrada, t: Tenant) -> SessaoSaida:
     try:
-        tokens, cliente = await t.auth.verificar(entrada.desafio, entrada.codigo, entrada.dispositivo)
+        tokens, cliente = await t.auth.verificar(
+            entrada.desafio, entrada.codigo, entrada.dispositivo, entrada.nome_dispositivo
+        )
     except AuthErro as exc:
         raise _erro_auth(exc) from exc
     except ErpIndisponivel as exc:
@@ -89,6 +104,22 @@ async def renovar(entrada: RenovarEntrada, t: Tenant) -> TokensSaida:
     except ErpIndisponivel as exc:
         raise _erp_fora() from exc
     return TokensSaida(**tokens.__dict__)
+
+
+@router.get("/conta/aparelhos", response_model=list[AparelhoSaida])
+async def listar_aparelhos(t: Tenant, s: Annotated[Sessao, Depends(sessao)]) -> list[AparelhoSaida]:
+    return [
+        AparelhoSaida(
+            id=a.familia, nome=a.nome, criado_em=a.criado_em, ultimo_uso=a.ultimo_uso, atual=a.familia == s.familia
+        )
+        for a in await t.auth.aparelhos(s.documento)
+    ]
+
+
+@router.delete("/conta/aparelhos/{aparelho_id}", status_code=204)
+async def revogar_aparelho(aparelho_id: str, t: Tenant, s: Annotated[Sessao, Depends(sessao)]) -> None:
+    if not await t.auth.revogar(s.documento, aparelho_id):
+        raise HTTPException(404, detail={"codigo": "APARELHO_NAO_ENCONTRADO"})
 
 
 @router.get("/contratos", response_model=list[ContratoSaida])

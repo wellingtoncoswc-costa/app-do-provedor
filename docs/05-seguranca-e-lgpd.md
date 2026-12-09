@@ -13,8 +13,8 @@
 | Spoofing | Login com CPF de outra pessoa | OTP no contato cadastrado (RN-01) |
 | Tampering | Alterar `contractId` na requisição | Autorização por recurso: o contrato precisa pertencer ao documento do token |
 | Repudiation | "Não fui eu que troquei o Wi-Fi" / "não assinei" | Auditoria (RN-47) e evidências (RN-23) |
-| Information disclosure | Enumerar clientes pelo CPF | Resposta neutra (RN-02); senha do Wi-Fi nunca em logs |
-| DoS | Disparo de OTP em massa (custo de envio) | Rate limit + captcha invisível depois de N tentativas |
+| Information disclosure | Enumerar clientes pelo CPF | Resposta neutra: CPF sem cadastro recebe contatos falsos e estáveis, sem envio (RN-02, ADR-0008); limite por IP; senha do Wi-Fi nunca em logs |
+| DoS | Disparo de OTP em massa (custo de envio) | Limite por documento (3 envios/15 min), teto global de envios por tenant (500/h) e limite por IP só anti-inundação (alto, por causa do CGNAT); captcha invisível fica para depois, se houver abuso |
 | Elevation | Acesso a dados de outro tenant | `tenant_id` no token + RLS (RF-071) |
 | Elevation | Injeção de prompt faz o agente de IA alterar a CPE de outro contrato ou fora da *allowlist* | O contrato vem da sessão, não do texto; o BFF valida tudo; `wifi.apply` exige a confirmação do assinante (RN-49) |
 | Elevation | Supervisor executa ação de Admin | Permissão do AbbyChat revalidada no BFF por endpoint (RN-81) |

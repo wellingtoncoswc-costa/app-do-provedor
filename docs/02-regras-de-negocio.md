@@ -11,7 +11,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | RN-03 | Situação do contrato × acesso: **ativo** → acesso total; **suspenso** → acesso com aviso e **teste de velocidade bloqueado** (no celular e na CPE); as demais funções continuam liberadas, incluindo o Wi-Fi; **cancelado** → sem acesso. Um documento com pelo menos um contrato ativo ou suspenso pode entrar e vê apenas esses contratos. |
 | RN-04 | A biometria só destrava o token guardado no aparelho e não substitui o OTP. A sessão expira após 90 dias sem uso, ou quando os dados de biometria do aparelho mudam. |
 | RN-05 | Na troca de contrato, todo o contexto (faturas, documentos, Wi-Fi, chat) muda junto. O último contrato usado fica salvo como padrão. |
-| RN-06 | No máximo 5 aparelhos ativos por documento; o 6º login revoga o mais antigo. |
+| RN-06 | No máximo 5 aparelhos ativos por documento; o 6º login revoga o mais antigo. Entrar de novo pelo **mesmo aparelho** reaproveita a vaga (não conta como outro). O assinante pode listar e revogar os aparelhos (RF-008), e a revogação vale na hora. |
 
 ## Financeiro (RN-10 a RN-19)
 
