@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 import secrets
 import time
 from dataclasses import dataclass
@@ -30,9 +31,10 @@ MAX_ENVIOS = 3
 MAX_APARELHOS = 5  # RN-06
 NOME_APARELHO_MAX = 60
 JANELA_ENVIOS = 15 * 60
-LIMITE_IP_INICIAR = 20
-LIMITE_IP_ENVIAR = 10
 JANELA_IP = 15 * 60
+JANELA_GLOBAL = 60 * 60
+
+log = logging.getLogger(__name__)
 
 
 class AuthErro(Exception):
@@ -63,7 +65,10 @@ class LimiteEnvios(AuthErro):
 class LimiteTentativas(AuthErro):
     codigo = "LIMITE_DE_TENTATIVAS"
     status = 429
-    retry_after = JANELA_IP
+
+    def __init__(self, retry_after: int = JANELA_IP) -> None:
+        super().__init__()
+        self.retry_after = retry_after
 
 
 class SemContratoAcessivel(AuthErro):
@@ -130,6 +135,9 @@ class AuthService:
         jwt_secret: str,
         access_ttl: int,
         refresh_ttl: int,
+        limite_ip_iniciar: int = 300,
+        limite_ip_enviar: int = 60,
+        limite_global_envios_hora: int = 500,
     ) -> None:
         self.tenant_id = tenant_id
         self.nome_app = nome_app
@@ -139,6 +147,9 @@ class AuthService:
         self._secret = jwt_secret
         self._access_ttl = access_ttl
         self._refresh_ttl = refresh_ttl
+        self.limite_ip_iniciar = limite_ip_iniciar
+        self.limite_ip_enviar = limite_ip_enviar
+        self._limite_global = limite_global_envios_hora
 
     def _k(self, *partes: str) -> str:
         return ":".join(("auth", self.tenant_id, *partes))
@@ -147,6 +158,16 @@ class AuthService:
         """Conta uma tentativa do IP (guardado só como hash) e recusa passando de `maximo` por janela."""
         if await self._store.incr(self._k("ip", escopo, _h(ip)), JANELA_IP) > maximo:
             raise LimiteTentativas()
+
+    async def _teto_global(self) -> None:
+        """Teto de envios de OTP por tenant/hora (custo e spam). O envio fantasma também conta (indistinguível)."""
+        n = await self._store.incr(self._k("global", "envios"), JANELA_GLOBAL)
+        if n > self._limite_global:
+            if n == self._limite_global + 1:  # avisa uma vez por janela, sem dado pessoal
+                log.warning(
+                    "Teto de envios de OTP atingido (tenant=%s, limite=%d/h)", self.tenant_id, self._limite_global
+                )
+            raise LimiteTentativas(JANELA_GLOBAL)
 
     async def iniciar(self, documento: str) -> tuple[str, list[ContatoOpcao]]:
         doc = normalizar_documento(documento)
@@ -180,6 +201,7 @@ class AuthService:
             raise Bloqueado()
         if await self._store.incr(self._k("envios", doc), JANELA_ENVIOS) > MAX_ENVIOS:
             raise LimiteEnvios()
+        await self._teto_global()
         tipo, valor = contatos[contato_id]
         codigo = f"{secrets.randbelow(1_000_000):06d}"
         if dados.get("fantasma"):

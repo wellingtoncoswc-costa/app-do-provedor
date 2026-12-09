@@ -80,6 +80,9 @@ class Container:
                     settings.jwt_secret,
                     settings.access_ttl_segundos,
                     settings.refresh_ttl_segundos,
+                    limite_ip_iniciar=settings.limite_ip_iniciar,
+                    limite_ip_enviar=settings.limite_ip_enviar,
+                    limite_global_envios_hora=settings.limite_global_envios_hora,
                 ),
                 faturas=FaturasService(erp),
             )

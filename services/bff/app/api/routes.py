@@ -24,7 +24,7 @@ from app.domain.documento import DocumentoInvalido
 from app.domain.models import Contrato
 from app.ports.erp import ErpIndisponivel
 from app.ports.otp import CanalNaoSuportado, OtpIndisponivel
-from app.services.auth import LIMITE_IP_ENVIAR, LIMITE_IP_INICIAR, AuthErro
+from app.services.auth import AuthErro
 from app.services.faturas import FaturaNaoEncontrada
 
 router = APIRouter(prefix="/v1")
@@ -54,7 +54,7 @@ def _contrato(c: Contrato) -> ContratoSaida:
 @router.post("/auth/iniciar", response_model=IniciarSaida)
 async def iniciar(entrada: IniciarEntrada, t: Tenant, request: Request) -> IniciarSaida:
     try:
-        await t.auth.limitar_ip("iniciar", _ip(request), LIMITE_IP_INICIAR)
+        await t.auth.limitar_ip("iniciar", _ip(request), t.auth.limite_ip_iniciar)
         desafio, contatos = await t.auth.iniciar(entrada.documento)
     except AuthErro as exc:
         raise _erro_auth(exc) from exc
@@ -68,7 +68,7 @@ async def iniciar(entrada: IniciarEntrada, t: Tenant, request: Request) -> Inici
 @router.post("/auth/enviar-codigo", status_code=204)
 async def enviar_codigo(entrada: EnviarCodigoEntrada, t: Tenant, request: Request) -> None:
     try:
-        await t.auth.limitar_ip("enviar", _ip(request), LIMITE_IP_ENVIAR)
+        await t.auth.limitar_ip("enviar", _ip(request), t.auth.limite_ip_enviar)
         await t.auth.enviar_codigo(entrada.desafio, entrada.contato_id)
     except AuthErro as exc:
         raise _erro_auth(exc) from exc

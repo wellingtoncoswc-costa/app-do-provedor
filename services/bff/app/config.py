@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     # Header com o IP real do cliente, definido pelo proxy (ex.: X-Real-IP do Nginx). Vazio = IP da conexão.
     # ponytail: só configure atrás de um proxy que SOBRESCREVE o header; senão o cliente forja o IP.
     ip_header: str | None = None
+    # A Vip's usa CGNAT: muitos assinantes dividem o mesmo IP público, então o limite por IP é só anti-inundação.
+    # A proteção de custo/spam é o teto global de envios de OTP por tenant.
+    limite_ip_iniciar: int = 300
+    limite_ip_enviar: int = 60
+    limite_global_envios_hora: int = 500
     abbychat_otp_url: str | None = None
     abbychat_otp_key: str | None = None
     smtp_host: str | None = None
