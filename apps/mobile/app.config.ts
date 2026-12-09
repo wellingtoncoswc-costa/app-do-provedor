@@ -16,12 +16,18 @@ type Tenant = {
   corFundoIcone: string;
   apiUrl: { development: string; production: string };
   contatoWhatsApp: string;
+  /** ID do projeto no EAS (o `eas init` não grava em app.config.ts dinâmico: copie para cá). */
+  easProjectId?: string;
 };
 
 const tenantId = process.env.TENANT ?? 'vips-fibra';
 const pasta = `./tenants/${tenantId}`;
 const tenant: Tenant = JSON.parse(fs.readFileSync(path.join(__dirname, pasta, 'tenant.json'), 'utf8'));
 const producao = process.env.APP_ENV === 'production';
+
+// Fora de produção, API_URL aponta o app para outro BFF (celular real: IP do computador ou túnel; localhost não funciona).
+// Em produção a variável é IGNORADA de propósito: um build de loja não pode ter a URL trocada por ambiente.
+const apiUrl = producao ? tenant.apiUrl.production : (process.env.API_URL ?? tenant.apiUrl.development);
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -53,7 +59,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   experiments: { typedRoutes: true },
   extra: {
     tenantId: tenant.id,
-    apiUrl: producao ? tenant.apiUrl.production : tenant.apiUrl.development,
+    apiUrl,
     contatoWhatsApp: tenant.contatoWhatsApp,
+    ...(tenant.easProjectId ? { eas: { projectId: tenant.easProjectId } } : {}),
   },
 });
