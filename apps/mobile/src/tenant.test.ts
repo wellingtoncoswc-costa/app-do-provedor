@@ -59,8 +59,16 @@ describe('app.config', () => {
     expect(configurar({ APP_ENV: 'production', API_URL: 'https://malicioso.exemplo' }).apiUrl).toBe(t.apiUrl.production);
   });
 
-  it('sem easProjectId no tenant, não inventa um (o eas init ainda não foi feito)', () => {
-    expect(configurar({ TENANT: 'vips-fibra' }).eas).toBeUndefined();
+  it('repassa o easProjectId do tenant ao Expo e não inventa um quando o tenant não tem', () => {
+    const t = ler('vips-fibra');
+    const eas = configurar({ TENANT: 'vips-fibra' }).eas;
+    if (t.easProjectId) expect(eas).toEqual({ projectId: t.easProjectId });
+    else expect(eas).toBeUndefined();
+  });
+
+  it('o easProjectId do tenant, quando existe, é um UUID', () => {
+    const t = ler('vips-fibra');
+    if (t.easProjectId) expect(t.easProjectId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   });
 
   it('com easProjectId no tenant, repassa ao Expo (o eas init não grava em app.config.ts dinâmico)', () => {
