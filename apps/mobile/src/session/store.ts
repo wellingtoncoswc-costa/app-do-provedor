@@ -54,6 +54,15 @@ export const useSessao = create<Estado>((set) => ({
   marcarPronto: () => set({ pronto: true }),
 }));
 
+/**
+ * RF-009 / RN-31: apaga TUDO que o app guarda neste aparelho (sessão, ID do aparelho, contrato escolhido e a
+ * preferência de biometria) e zera a sessão em memória. `sair()` não faz isso: só apaga o refresh.
+ */
+export async function limparDadosLocais(): Promise<void> {
+  await Promise.all([CHAVE_REFRESH, CHAVE_APARELHO, CHAVE_CONTRATO, CHAVE_BIOMETRIA].map((k) => SecureStore.deleteItemAsync(k)));
+  useSessao.setState({ accessToken: null, nome: null, contratos: [], contratoId: null });
+}
+
 export async function lerRefresh(): Promise<string | null> {
   return SecureStore.getItemAsync(CHAVE_REFRESH);
 }

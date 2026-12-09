@@ -79,6 +79,7 @@ export const api = {
   chatEnviar: (texto: string, clientMsgId: string) =>
     autenticado<{ ok: boolean }>('POST', '/v1/chat/mensagens', { texto, client_msg_id: clientMsgId }),
   chatHistorico: (apos: number) => autenticado<MensagemServidor[]>('GET', `/v1/chat/mensagens?apos=${apos}&limite=100`),
+  excluirDados: () => autenticado<void>('DELETE', '/v1/conta/dados'),
   aparelhos: () => autenticado<Aparelho[]>('GET', '/v1/conta/aparelhos'),
   revogarAparelho: (id: string) => autenticado<void>('DELETE', `/v1/conta/aparelhos/${encodeURIComponent(id)}`),
   faturas: (contratoId: number, situacao: 'abertas' | 'pagas') =>
