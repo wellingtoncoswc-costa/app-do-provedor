@@ -27,6 +27,8 @@ DESAFIO_TTL = 10 * 60
 MAX_TENTATIVAS = 5
 BLOQUEIO_TTL = 15 * 60
 MAX_ENVIOS = 3
+MAX_APARELHOS = 5  # RN-06
+NOME_APARELHO_MAX = 60
 JANELA_ENVIOS = 15 * 60
 
 
@@ -72,6 +74,15 @@ class ContatoOpcao:
 
 
 @dataclass(frozen=True)
+class Aparelho:
+    familia: str
+    dispositivo: str
+    nome: str
+    criado_em: int
+    ultimo_uso: int
+
+
+@dataclass(frozen=True)
 class Tokens:
     access_token: str
     refresh_token: str
@@ -80,6 +91,10 @@ class Tokens:
 
 def _h(valor: str) -> str:
     return hashlib.sha256(valor.encode()).hexdigest()
+
+
+def _nome_aparelho(nome: str) -> str:
+    return " ".join(nome.split())[:NOME_APARELHO_MAX] or "Aparelho"
 
 
 class AuthService:
@@ -143,7 +158,9 @@ class AuthService:
         await self._store.delete(self._k("tentativas", desafio))
         await self._sender.enviar(Contato(TipoContato(tipo), valor), codigo, self.nome_app)
 
-    async def verificar(self, desafio: str, codigo: str, dispositivo: str) -> tuple[Tokens, Cliente]:
+    async def verificar(
+        self, desafio: str, codigo: str, dispositivo: str, nome_dispositivo: str = "Aparelho"
+    ) -> tuple[Tokens, Cliente]:
         dados = await self._desafio(desafio)
         doc = str(dados["doc"])
         if await self._store.get(self._k("bloqueio", doc)):
@@ -161,7 +178,54 @@ class AuthService:
         await self._store.delete(self._k("desafio", desafio))
         cliente = await self._cliente_com_acesso(doc)
         familia = secrets.token_urlsafe(12)
+        await self._registrar_aparelho(cliente.documento, dispositivo, _nome_aparelho(nome_dispositivo), familia)
         return await self._emitir(cliente, dispositivo, familia), cliente
+
+    async def _ler_aparelhos(self, doc: str) -> list[dict[str, object]]:
+        bruto = await self._store.get(self._k("aparelhos", doc))
+        lista: list[dict[str, object]] = json.loads(bruto) if bruto else []
+        return lista
+
+    async def _gravar_aparelhos(self, doc: str, lista: list[dict[str, object]]) -> None:
+        await self._store.set(self._k("aparelhos", doc), json.dumps(lista), self._refresh_ttl)
+
+    async def _revogar_familia(self, familia: str) -> None:
+        await self._store.set(self._k("familia-revogada", familia), "1", self._refresh_ttl)
+
+    async def _registrar_aparelho(self, doc: str, dispositivo: str, nome: str, familia: str) -> None:
+        """RN-06: o mesmo aparelho reaproveita a vaga; passando de 5, o mais antigo é revogado.
+
+        ponytail: leitura+gravação não atômicas (o KeyValueStore não tem compare-and-set); dois logins
+        simultâneos do mesmo documento podem passar de 5 por um instante. Usar script Lua/WATCH no Redis se importar.
+        """
+        agora = int(time.time())
+        lista = await self._ler_aparelhos(doc)
+        for a in [a for a in lista if a["dev"] == dispositivo]:
+            await self._revogar_familia(str(a["fam"]))
+        lista = [a for a in lista if a["dev"] != dispositivo]
+        lista.append({"fam": familia, "dev": dispositivo, "nome": nome, "criado_em": agora, "ultimo_uso": agora})
+        while len(lista) > MAX_APARELHOS:
+            await self._revogar_familia(str(lista.pop(0)["fam"]))
+        await self._gravar_aparelhos(doc, lista)
+
+    async def aparelhos(self, doc: str) -> list[Aparelho]:
+        return [
+            Aparelho(str(a["fam"]), str(a["dev"]), str(a["nome"]), int(str(a["criado_em"])), int(str(a["ultimo_uso"])))
+            for a in await self._ler_aparelhos(doc)
+        ]
+
+    async def revogar(self, doc: str, familia: str) -> bool:
+        """RF-008: revoga um aparelho do próprio documento. False se não for dele."""
+        lista = await self._ler_aparelhos(doc)
+        restantes = [a for a in lista if a["fam"] != familia]
+        if len(restantes) == len(lista):
+            return False
+        await self._revogar_familia(familia)
+        await self._gravar_aparelhos(doc, restantes)
+        return True
+
+    async def familia_ativa(self, familia: str) -> bool:
+        return await self._store.get(self._k("familia-revogada", familia)) is None
 
     async def _cliente_com_acesso(self, doc: str) -> Cliente:
         cliente = await self._erp.buscar_cliente(doc)
@@ -178,6 +242,7 @@ class AuthService:
                 "ten": self.tenant_id,
                 "ctr": contratos,
                 "dev": dispositivo,
+                "fam": familia,
                 "typ": "access",
                 "iat": agora,
                 "exp": agora + self._access_ttl,
@@ -207,7 +272,16 @@ class AuthService:
         await self._store.delete(chave)
         await self._store.set(self._k("refresh-usado", _h(refresh)), dados["fam"], self._refresh_ttl)
         cliente = await self._cliente_com_acesso(dados["doc"])
+        await self._tocar_aparelho(dados["doc"], dados["fam"])
         return await self._emitir(cliente, dispositivo, dados["fam"])
+
+    async def _tocar_aparelho(self, doc: str, familia: str) -> None:
+        lista = await self._ler_aparelhos(doc)
+        for a in lista:
+            if a["fam"] == familia:
+                a["ultimo_uso"] = int(time.time())
+                await self._gravar_aparelhos(doc, lista)
+                return
 
     def decodificar(self, access: str) -> dict[str, object]:
         try:
