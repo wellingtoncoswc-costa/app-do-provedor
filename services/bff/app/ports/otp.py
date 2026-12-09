@@ -21,3 +21,11 @@ class KeyValueStore(Protocol):
     async def incr(self, chave: str, ttl_segundos: int) -> int: ...
 
     async def delete(self, chave: str) -> None: ...
+
+
+class CanalNaoSuportado(Exception):
+    """O canal do contato não tem envio de OTP configurado (ex.: e-mail sem SMTP)."""
+
+
+class OtpIndisponivel(Exception):
+    """Falha ao entregar o código (serviço de envio fora do ar ou recusou)."""
