@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import logging
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -273,13 +274,26 @@ def test_sinal_interno_valida_o_documento_e_publica_so_um_sinal(caplog: pytest.L
 
 
 # ----------------------------------------------------------------------------- WebSocket
+def _encerrar(ws: Any, ps: MemoriaPubsub) -> None:
+    """Fecha o WebSocket e ESPERA o handler terminar (ele desinscreve do canal no `finally`).
+
+    Sem isso o teste termina antes do handler processar a desconexão e o portal do Starlette o cancela, o que
+    aparecia como `CancelledError` em ~10% das execuções (corrida do cliente de teste, não do servidor).
+    """
+    ws.close()
+    limite = time.monotonic() + 3
+    while ps._filas and time.monotonic() < limite:  # type: ignore[attr-defined]
+        time.sleep(0.01)
+    assert not ps._filas, "o handler do WebSocket não terminou depois do fechamento"  # type: ignore[attr-defined]
+
+
 def _abrir(c: TestClient, token: str, tenant: str = "vips-fibra") -> Any:
     ws = c.websocket_connect(f"/v1/chat/ws?tenant={tenant}")
     return ws
 
 
 def test_ws_conecta_com_token_no_primeiro_frame_e_recebe_o_sinal_sem_texto() -> None:
-    app, _, _, sender = _montar()
+    app, _, ps, sender = _montar()
     with TestClient(app) as c:
         token = _entrar(c, sender)
         with _abrir(c, token) as ws:
@@ -290,6 +304,7 @@ def test_ws_conecta_com_token_no_primeiro_frame_e_recebe_o_sinal_sem_texto() -> 
                 == 204
             )
             assert ws.receive_json() == {"tipo": "nova_mensagem"}
+            _encerrar(ws, ps)
 
 
 def test_ws_sinal_de_outro_assinante_nao_chega() -> None:
@@ -302,6 +317,7 @@ def test_ws_sinal_de_outro_assinante_nao_chega() -> None:
             c.post("/internal/chat/saida", json={"cpfcnpj": OUTRO_CPF}, headers={"X-Chat-Key": "k-cb"})  # não é o dono
             c.post("/internal/chat/saida", json={"cpfcnpj": CPF_ATIVO}, headers={"X-Chat-Key": "k-cb"})
             assert ws.receive_json() == {"tipo": "nova_mensagem"}  # o PRIMEIRO que chega já é o do dono
+            _encerrar(ws, ps)
 
 
 def test_ws_sem_o_frame_de_auth_no_prazo_fecha_com_4401(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -389,7 +405,7 @@ def test_ws_fecha_com_4401_quando_o_token_expira() -> None:
 
 
 def test_ws_responde_ping_com_pong() -> None:
-    app, _, _, sender = _montar()
+    app, _, ps, sender = _montar()
     with TestClient(app) as c:
         token = _entrar(c, sender)
         with _abrir(c, token) as ws:
@@ -397,6 +413,7 @@ def test_ws_responde_ping_com_pong() -> None:
             ws.receive_json()
             ws.send_json({"tipo": "ping"})
             assert ws.receive_json() == {"tipo": "pong"}
+            _encerrar(ws, ps)
 
 
 # ----------------------------------------------------------------------------- configuração
