@@ -34,8 +34,8 @@ Fonte: coleção Postman oficial do SGP (277 requisições, recebida em 2026-12-
 | RF-021 | Contrato e termos | `Centralapp › Contrato - PDF /{tipo}`: `termoadesao`, `contrato`, `contratofidelidade`, `cancelamento`, `termocomodato`, `termoaceite_web` | ✅ — **termo aditivo não aparece como tipo (P-14)** |
 | RF-022/023 | Assinatura eletrônica | **Nativa do SGP**: `Assinaturas - Listar`, `Assinatura - Detalhe` (situação, `url_assinatura`, PDF original e assinado) + `Termo de Aceite › Exibir/Aceitar` | ✅ resolve P-04 |
 | RF-030 | Status da conexão | `Central › Serviço Internet – Verificar disponibilidade` (`status`, `msg`: "Serviço Online/Offline") | ✅ |
-| RF-032 | Teste na CPE | `Gerenciador CPE › CPE - SpeedTest` | ✅ se a CPE estiver no gerenciador do SGP (P-15) |
-| RF-040–044 | Wi-Fi e dispositivos | `URA › CPE Manage – Consultar/Atualizar` (SSID e senha 2,4 e 5 GHz, on/off, `lan_devices`) e `Gerenciador CPE` (wifi list/set/update, reboot, atualizar parâmetro TR-069) | ✅ — **sobreposição com Abby ACS (P-15)** |
+| RF-032 | Teste na CPE | Não usado — via Abby ACS (ADR-0006) | — |
+| RF-040–044 | Wi-Fi e dispositivos | Não usado — via Abby ACS (ADR-0006). O SGP tem `CPE Manage` e `Gerenciador CPE`, mas a Vips gerencia as CPEs pelo GenieACS | — |
 | RF-063 / RF-081 | Manutenção e massiva | `URA › Manutenção - Listar/Cadastrar/Alterar/Deletar` com escopo por **POP, NAS, AP, fonte, switch, OLT, PON e CTO**; o cliente lê em `Centralapp › Avisos - Listar` | ✅ resolve P-08 |
 | — | Chamados | `Central › Chamado – Criar/Listar` | Fica no AbbyChat (RN-53) |
 
@@ -43,7 +43,7 @@ Fonte: coleção Postman oficial do SGP (277 requisições, recebida em 2026-12-
 
 - **Pagar uma fatura:** existe `Pagar via Cartão Checkout`, que usa a página do próprio gateway. O número do cartão não passa pela Abby → **SAQ A**. ✅ Esse é o caminho da v1.
 - **Salvar cartão e ativar recorrência:** `Cartão de Crédito - Cadastrar` recebe `numero` e `cvv`. Se o BFF repassar esses dados, o BFF e o servidor (o mesmo do AbbyChat) entram no **escopo PCI DSS completo** (SAQ D). **Não é viável para a Abby agora.**
-- Saída possível: o campo `payment_token` ("caso a gateway exija") e o `gateway_token` devolvido por `Gateway Cartão - Listar`. Gateways como a Efí tokenizam o cartão **no aparelho** com o SDK deles e geram um `payment_token`. Se o gateway da Vips funcionar assim e o SGP aceitar o cadastro **só com `payment_token`**, a recorrência fica fora do escopo PCI.
+- Saída possível: o campo `payment_token` ("caso a gateway exija") e o `gateway_token` devolvido por `Gateway Cartão - Listar`. Gateways como a Efí tokenizam o cartão **no aparelho** com o SDK deles e geram um `payment_token`. O gateway da Vips é a **Efí**, que gera o `payment_token` no aparelho (biblioteca `payment-token-efi`, com opção de token reutilizável para recorrência). Falta confirmar que o SGP aceita o cadastro **só com `payment_token`**.
 - **Decisão proposta:** v1 = cartão avulso por Checkout. Recorrência pelo app **somente** se o teste com `payment_token` passar sem enviar número e CVV. Senão, a recorrência é cadastrada pela página do gateway/SGP, aberta no navegador do app. (P-16)
 
 ## 4. Itens para o spike (Sprint 0)
@@ -52,7 +52,7 @@ Fonte: coleção Postman oficial do SGP (277 requisições, recebida em 2026-12-
 2. Códigos de `contratoStatus` e `statusid` (ativo, suspenso, reduzido, cancelado).
 3. Teste de `Cartão - Cadastrar` só com `payment_token`, com o gateway da Vips.
 4. Como as faturas pagas por Pix aparecem no `Fatura – Listar` e com que atraso (define o intervalo do polling).
-5. Gerenciador CPE do SGP × GenieACS/Abby ACS (P-15).
+5. API do Abby ACS para o BFF (Wi-Fi, hosts, TR-143 na XC220-G3, reboot).
 6. Segmentação do push de massiva: a manutenção é por POP/OLT/PON/CTO, mas o push é por contrato. É preciso mapear contrato → ONU → PON/CTO (`FTTH › Listar ONUs vinculadas a CTO`, `Listar ONU por OLT`) e guardar em cache no BFF, atualizado diariamente.
 7. Limites de requisição (*rate limit*) da API do SGP; a coleção não informa.
 

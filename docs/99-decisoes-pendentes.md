@@ -6,9 +6,6 @@ O escopo só fecha quando os itens **bloqueantes** estiverem resolvidos.
 
 | ID | Decisão | Por que importa | Recomendação da Abby | Bloqueia |
 |---|---|---|---|---|
-| P-15 | **Quem gerencia as CPEs: o Gerenciador CPE do SGP ou o GenieACS (Abby ACS)?** | O SGP tem gerenciador TR-069 próprio, com Wi-Fi, dispositivos, speedtest e reboot. Manter dois caminhos para o mesmo equipamento gera conflito e auditoria dividida. | Um único dono por CPE. Se o SGP já gerencia as XC220-G3, usar o SGP na v1 e deixar o Abby ACS para os modelos que o SGP não atende, atrás da mesma porta `CpePort`. | **Sim** (Fase 2) |
-| P-16 | Recorrência no cartão sem passar número/CVV | O cadastro de cartão do SGP exige número e CVV; só com `payment_token` a Abby fica fora do escopo PCI. | Qual gateway está no SGP da Vips? Testar o cadastro só com `payment_token`. Se não der, a recorrência é feita pela página do gateway/SGP. | Não (Fase 3) |
-| P-13 | Configuração do Central App no SGP | Login por OTP exige "modo CPF/CNPJ" e "Exigir senha = não". | Confirmar se essa configuração afeta a central web do SGP. | **Sim** (Fase 1) |
 | P-14 | Termos aditivos no SGP | `Contrato - PDF` não tem um tipo "aditivo". | Confirmar se os aditivos saem como assinatura eletrônica do SGP (tipo do documento). | Não |
 | P-09 | Nome do app da Vips nas lojas | Necessário para as contas e a publicação. | "Vips Fibra"; "Abby Assinante" como nome interno do produto. | Não |
 | P-10 | Modelo comercial Abby × Vips | Custos: anuidade Apple, D-U-N-S, SMS de OTP, servidor. | Definir no contrato de licença quem paga cada custo. | Não |
@@ -28,4 +25,7 @@ O escopo só fecha quando os itens **bloqueantes** estiverem resolvidos.
 | P-06 | Versões mínimas | Android 8.0+ / iOS 15.1+ |
 | P-07 | Contrato suspenso | Teste de velocidade bloqueado; o resto liberado (RN-03) |
 | P-08 | Avisos de massiva | Módulo de Manutenção do SGP, escopo até CTO (RN-62) |
+| P-13 | Central App do SGP | Já opera no modo só CPF/CNPJ, sem senha — compatível com o login OTP |
+| P-15 | Gerência das CPEs | **Abby ACS (GenieACS)**; endpoints de CPE do SGP não são usados (ADR-0006) |
+| P-16 | Gateway de cartão | **Efí**: `payment_token` gerado no aparelho (biblioteca `payment-token-efi`), recorrente, enviado ao SGP — validar no spike que o SGP aceita o cadastro só com o token (RN-16) |
 | — | Painel de gestão | Dentro do AbbyChat, perfis Admin e Supervisor (ADR-0005) |

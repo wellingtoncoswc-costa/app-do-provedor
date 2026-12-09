@@ -66,8 +66,8 @@ flowchart TB
 | Porta | Adaptador v1 | Operações |
 |---|---|---|
 | `ErpPort` | SGP (TSMX) | cliente por documento, contratos, faturas, PDF, Pix, NFCom, documentos, status da conexão, baixa |
-| `PaymentPort` | **API do SGP** (gateway integrado ao SGP) | cobrança com cartão, recorrência, status; tokenização a validar no spike |
-| `CpePort` | Gerenciador CPE do SGP **e/ou** Abby ACS (P-15), escolhido por CPE | ler Wi-Fi, setar SSID/senha, hosts, speedtest na CPE, reboot, status da tarefa |
+| `PaymentPort` | **API do SGP** (gateway Efí integrado ao SGP) | Checkout avulso, cadastro de cartão por `payment_token`, recorrência, status. A tokenização Efí roda **no app**, nunca no BFF |
+| `CpePort` | **Abby ACS** (GenieACS) — ADR-0006 | ler Wi-Fi, setar SSID/senha, hosts, speedtest na CPE (TR-143), reboot, status da tarefa |
 | `ChatPort` | AbbyChat | criar/retomar conversa no canal app, mensagens, mídia, eventos (WebSocket/webhook) |
 | `OtpPort` | AbbyChat (WhatsApp) + SMS | enviar código |
 | `SignaturePort` | Assinatura eletrônica nativa do SGP | listar, detalhar (`url_assinatura`), baixar original/assinado, termo de aceite |

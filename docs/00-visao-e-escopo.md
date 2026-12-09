@@ -88,4 +88,5 @@ Os assinantes da Vips Fibra dependem do WhatsApp e do atendimento humano para ta
 | R-08 | Agente de IA aplica uma configuração errada na CPE (ex.: derruba o Wi-Fi do cliente) | Média | Alto | *Allowlist*, confirmação explícita, mesmas validações do BFF, limite de alterações e auditoria (RN-49) |
 | R-09 | API do SGP para **cadastro** de cartão exige número e CVV | **Confirmado** | Alto | Avulso pelo Checkout (SAQ A); recorrência só com `payment_token` (P-16) — ver 08 §3 |
 | R-10 | Credencial `token`+`app` do SGP vazar (acesso à base inteira) | Baixa | Crítico | Só no BFF, cifrada, rotação periódica, IP de origem restrito no SGP se houver suporte |
-| R-11 | Dois gerenciadores de CPE (SGP e GenieACS) mexendo no mesmo equipamento | Média | Alto | Um dono por CPE (P-15) |
+| R-11 | Dois gerenciadores de CPE (SGP e GenieACS) mexendo no mesmo equipamento | Baixa | Alto | Abby ACS é o único gerenciador (ADR-0006); o BFF não chama os endpoints de CPE do SGP |
+| R-12 | A biblioteca da Efí não funcionar direto no React Native | Média | Médio | Rodar a biblioteca numa WebView isolada dentro do app (o token continua sendo gerado no aparelho) |
