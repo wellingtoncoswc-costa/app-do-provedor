@@ -79,6 +79,8 @@ Definir os requisitos do app Abby Assinante (Android/iOS) e do seu backend (BFF)
 | RF-044 | O app deve listar os dispositivos conectados (nome, MAC parcialmente mascarado, banda, sinal quando disponível). | S | RN-45 |
 | RF-045 | Para CPEs fora do ACS, o app deve oferecer "Solicitar alteração", que abre um atendimento no AbbyChat com o pedido estruturado, **sem trafegar a nova senha em texto no chat**. | M | RN-46 |
 | RF-046 | Toda alteração de Wi-Fi deve gerar um registro de auditoria consultável pelo atendente. | M | RN-47 |
+| RF-047 | O chat do app deve oferecer um agente de IA capaz de alterar SSID e senha do Wi-Fi e listar os dispositivos conectados (*allowlist*, RN-49), com confirmação explícita do assinante antes de aplicar. | S | RN-49 |
+| RF-048 | Quando a operação exigir uma senha nova, o agente deve abrir no app um formulário seguro em vez de pedir a senha no chat. | M | RN-49 |
 
 ### 2.6 Atendimento (CHAT)
 
@@ -109,11 +111,24 @@ Definir os requisitos do app Abby Assinante (Android/iOS) e do seu backend (BFF)
 | RF-071 | O BFF deve resolver o tenant pelo identificador do app e nunca permitir acesso a dados de outro tenant. | M | RN-71 |
 | RF-072 | Os módulos devem poder ser ligados/desligados por tenant (feature flags), por exemplo cartão, assinatura e Wi-Fi. | M | RN-72 |
 
+### 2.9 Painel de gestão no AbbyChat (ADM)
+
+| ID | Requisito | Prior. | RN |
+|---|---|---|---|
+| RF-080 | O AbbyChat deve ter um módulo "App do Assinante", acessível pelos perfis Admin e Supervisor, que consome a API administrativa do BFF. | M | RN-80, RN-81 |
+| RF-081 | O painel deve permitir cadastrar, editar e encerrar avisos de manutenção/massiva com área afetada e período, disparando o push e o banner. | M | RN-62 |
+| RF-082 | O painel deve permitir enviar notificação individual (para um contrato) e em massa (por segmento), com prévia do número de destinatários. | S | RN-83 |
+| RF-083 | O painel deve permitir consultar por contrato: sessões/aparelhos ativos, auditoria de Wi-Fi, histórico de testes de velocidade, termos assinados e pendentes. | M | RN-47, RN-35, RN-23 |
+| RF-084 | O painel deve permitir a um Admin revogar as sessões de um assinante (ex.: aparelho perdido). | M | RN-81 |
+| RF-085 | O painel deve exibir métricas do app: instalações, assinantes ativos, pagamentos por Pix/cartão, recorrências ativas, uso por módulo e avaliação dos testes. | S | — |
+| RF-086 | O painel deve permitir a um Admin ligar e desligar módulos (feature flags) e editar textos legais e contatos do tenant. | S | RN-72, RN-84 |
+| RF-087 | Toda ação no painel deve ser registrada em log de auditoria consultável pelo Admin. | M | RN-82 |
+
 ## 3. Requisitos Não Funcionais
 
 | ID | Categoria (ISO 25010) | Requisito | Critério de aceite |
 |---|---|---|---|
-| RNF-001 | Compatibilidade | Android 8.0+ (API 26) e iOS 15.1+ (**a confirmar — P-06**) | Build e testes passam nos mínimos |
+| RNF-001 | Compatibilidade | Android 8.0+ (API 26) e iOS 15.1+ | Build e testes passam nos mínimos |
 | RNF-002 | Desempenho | Telas que leem dados do SGP abrem em ≤ 2 s (p95) com cache | Medido em APM |
 | RNF-003 | Desempenho | Confirmação do Pix chega ao app em ≤ 30 s após o webhook | Teste E2E |
 | RNF-004 | Disponibilidade | BFF ≥ 99,5% ao mês | Uptime monitor |

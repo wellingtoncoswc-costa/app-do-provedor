@@ -1,6 +1,6 @@
 # ADR-0004 — Publicação nas lojas: um build por tenant, na conta do tenant
 
-- **Status**: Proposto (depende de P-02)
+- **Status**: Aceito (2026-12-09)
 - **Data**: 2026-12-09
 
 ## Contexto
@@ -11,7 +11,7 @@ Opções:
 2. Um app único "Abby" em que o usuário escolhe o provedor, publicado na conta da Abby.
 3. Um app por tenant na conta da Abby — **alto risco de rejeição**.
 
-## Decisão (proposta)
+## Decisão
 Opção 1. Cada provedor abre as contas Apple Developer (organização, com D-U-N-S) e Google Play Console; a Abby é convidada como Admin/App Manager e opera os builds com EAS Submit.
 
 ## Consequências

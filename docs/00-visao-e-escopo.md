@@ -42,7 +42,8 @@ Os assinantes da Vips Fibra dependem do WhatsApp e do atendimento humano para ta
 | Documentos | NFCom (PDF/XML), contrato, termo de adesão, termos aditivos (gerados por modelos do SGP); aceite/assinatura eletrônica de termos |
 | Conexão | Status online/offline do contrato |
 | Teste de velocidade | Teste no celular contra servidor próprio + teste na CPE via TR-069; histórico visível para o suporte |
-| Wi-Fi | Ver/alterar SSID e senha (banda única ou dual), ver dispositivos conectados, auditoria; CPEs fora do ACS → solicitação via AbbyChat |
+| Wi-Fi | Ver/alterar SSID e senha (banda única ou dual), ver dispositivos conectados, auditoria; agente de IA no chat para configurações avançadas; CPEs fora do ACS → solicitação via AbbyChat |
+| Gestão | Módulo "App do Assinante" dentro do AbbyChat (perfis Admin e Supervisor): avisos de massiva, notificações, consultas, métricas, flags |
 | Atendimento | Chat como novo canal do AbbyChat (texto, áudio, imagem, anexo); chamados técnicos passam pelo AbbyChat |
 | Notificações | Push: fatura gerada, vencimento, pagamento confirmado, manutenção/massiva, resposta no chat |
 | White-label | Marca, cores, textos e integrações configuráveis por tenant |
@@ -51,12 +52,14 @@ Os assinantes da Vips Fibra dependem do WhatsApp e do atendimento humano para ta
 
 | Item | Motivo |
 |---|---|
+| Declaração anual de quitação e extrato de tráfego | Decisão do provedor (P-17); a API do SGP já oferece |
 | Desbloqueio em confiança | Decisão do provedor (resposta 11) |
 | Upgrade/mudança de plano | Decisão do provedor (resposta 31) |
 | Indicação de amigos e vendas a não clientes | Decisão do provedor (resposta 32) |
 | Abertura de OS direto no SGP | Feita via AbbyChat (resposta 29) |
 | Diagnóstico de sinal óptico para o cliente | Só status de conexão (resposta 30) |
-| Painel administrativo completo do tenant | v1 usa configuração por arquivo/admin mínimo; painel na v2 |
+| Painel administrativo separado | A gestão fica no AbbyChat (ADR-0005) |
+| Agente de IA para CPEs fora do ACS | Sem ACS não há como aplicar a configuração; vai para atendimento humano |
 
 ## 7. Premissas
 
@@ -68,7 +71,7 @@ Os assinantes da Vips Fibra dependem do WhatsApp e do atendimento humano para ta
 
 ## 8. Restrições
 
-- **Publicação nas lojas (crítico)**: a diretriz 4.2.6 da Apple rejeita apps feitos a partir de template ou serviço de geração de apps, a menos que sejam enviados pelo próprio dono do conteúdo. Um app com a marca Vips publicado na conta da Abby tende a ser rejeitado. Ver [ADR-0004](adr/ADR-0004-publicacao-lojas.md) e P-02.
+- **Publicação nas lojas**: por causa da diretriz 4.2.6 da Apple, cada app de tenant é publicado na conta de desenvolvedor **do tenant** (Vips), e a Abby opera como administradora. Ver [ADR-0004](adr/ADR-0004-publicacao-lojas.md).
 - Pagamento de serviço físico (internet) fica **fora** do In-App Purchase da Apple; Pix e cartão via gateway são permitidos.
 - O app não armazena dados de cartão (PCI DSS): só token do gateway.
 
@@ -76,10 +79,15 @@ Os assinantes da Vips Fibra dependem do WhatsApp e do atendimento humano para ta
 
 | ID | Risco | Prob. | Impacto | Mitigação |
 |---|---|---|---|---|
-| R-01 | Rejeição na App Store por 4.2.6 | Alta | Alto | Publicar na conta do tenant (ADR-0004) |
+| R-01 | Rejeição na App Store por 4.2.6 | Baixa | Alto | Publicar na conta do tenant (ADR-0004); custos das contas por conta da Vips |
 | R-02 | API do SGP não cobre algum dado (ex.: documentos, status) | Média | Alto | Spike técnico de integração antes do desenvolvimento (Sprint 0) |
 | R-03 | 50% das CPEs fora do ACS → Wi-Fi indisponível para metade da base | Certa | Médio | Fluxo de solicitação via AbbyChat + plano de migração das CPEs para o ACS |
 | R-04 | XC220-G3 não suportar diagnóstico TR-143 (teste na CPE) | Média | Médio | Validar em bancada; degradar para teste só no celular |
 | R-05 | Speedtest no celular mede o Wi-Fi e não o link → reclamações infundadas | Alta | Médio | Comparativo celular × CPE e orientação na tela de resultado |
-| R-06 | Limites do plano gratuito da API de assinatura | Média | Médio | Aceite eletrônico próprio com trilha de evidências (P-04) |
-| R-07 | Login só com CPF expõe dados (CPF não é segredo) | Alta se não mitigado | Crítico | Segundo fator obrigatório (P-01, RN-01) |
+| R-06 | Limites do plano gratuito da API de assinatura | Eliminado | — | Assinatura nativa do SGP (RN-23) |
+| R-07 | Login só com CPF expõe dados (CPF não é segredo) | Mitigado | Crítico | OTP obrigatório (RN-01) |
+| R-08 | Agente de IA aplica uma configuração errada na CPE (ex.: derruba o Wi-Fi do cliente) | Baixa (*allowlist* só SSID/senha) | Alto | *Allowlist*, confirmação explícita, mesmas validações do BFF, limite de alterações e auditoria (RN-49) |
+| R-09 | API do SGP para **cadastro** de cartão exige número e CVV | **Confirmado** | Alto | Avulso pelo Checkout (SAQ A); recorrência só com `payment_token` (P-16) — ver 08 §3 |
+| R-10 | Credencial `token`+`app` do SGP vazar (acesso à base inteira) | Baixa | Crítico | Só no BFF, cifrada, rotação periódica, IP de origem restrito no SGP se houver suporte |
+| R-11 | Dois gerenciadores de CPE (SGP e GenieACS) mexendo no mesmo equipamento | Baixa | Alto | Abby ACS é o único gerenciador (ADR-0006); o BFF não chama os endpoints de CPE do SGP |
+| R-12 | A biblioteca da Efí não funcionar direto no React Native | Média | Médio | Rodar a biblioteca numa WebView isolada dentro do app (o token continua sendo gerado no aparelho) |

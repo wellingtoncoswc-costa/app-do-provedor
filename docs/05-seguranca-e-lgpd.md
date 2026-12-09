@@ -16,9 +16,12 @@
 | Information disclosure | Enumerar clientes pelo CPF | Resposta neutra (RN-02); senha do Wi-Fi nunca em logs |
 | DoS | Disparo de OTP em massa (custo de SMS) | Rate limit + captcha invisível depois de N tentativas |
 | Elevation | Acesso a dados de outro tenant | `tenant_id` no token + RLS (RF-071) |
+| Elevation | Injeção de prompt faz o agente de IA alterar a CPE de outro contrato ou fora da *allowlist* | O contrato vem da sessão, não do texto; o BFF valida tudo; `wifi.apply` exige a confirmação do assinante (RN-49) |
+| Elevation | Supervisor executa ação de Admin | Permissão do AbbyChat revalidada no BFF por endpoint (RN-81) |
 
 ## 3. Pagamentos
-- Escopo PCI reduzido (SAQ A): a tokenização acontece no SDK/página do gateway. A Abby não guarda PAN nem CVV.
+- Cartão e recorrência via **API do SGP**. O objetivo é o escopo PCI reduzido (SAQ A): tokenização no SDK/página do gateway, e a Abby não guarda PAN nem CVV.
+- **Atenção**: se a API do SGP exigir que o BFF envie o número do cartão, todo o BFF e o servidor (que é o mesmo do AbbyChat) entram no escopo PCI DSS completo. Nesse caso, a recomendação é **não** fazer o cartão pelo app até existir tokenização, e manter Pix/boleto (R-09).
 - Webhooks do gateway validados por assinatura HMAC e idempotência (`event_id`).
 
 ## 4. LGPD

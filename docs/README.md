@@ -6,9 +6,9 @@ App mobile (Android/iOS) white-label da **Abby Systems** para assinantes de prov
 |---|---|
 | Produto | Abby Assinante (nome provisório) |
 | Fornecedor | Abby Systems |
-| Primeiro tenant | Vips Fibra (~4.000 assinantes) |
+| Primeiro tenant | Vips Fibra (~4.000 assinantes) — app nas lojas: **Vip's Fibra Cliente** |
 | Responsável pelo escopo (lado provedor) | Wellington Costa de Souza — Gerente |
-| Status do documento | Rascunho v0.1 — aguardando fechamento das decisões pendentes |
+| Status do documento | v1.0 — escopo fechado em 2026-12-09; validações técnicas no Sprint 0 |
 | Data | 2026-12-09 |
 
 ## Índice
@@ -23,6 +23,7 @@ App mobile (Android/iOS) white-label da **Abby Systems** para assinantes de prov
 | 05 | [Segurança e LGPD](05-seguranca-e-lgpd.md) | Autenticação, ameaças, dados pessoais, papéis LGPD, lojas |
 | 06 | [Processo de Desenvolvimento e Qualidade](06-processo-e-qualidade.md) | Git, CI/CD, testes, Definition of Done, versionamento |
 | 07 | [Matriz de Rastreabilidade](07-rastreabilidade.md) | RF ↔ RN ↔ UC ↔ testes |
+| 08 | [Integração com o SGP](08-integracao-sgp.md) | Autenticação, mapeamento RF → endpoint, cartão/PCI, itens de spike |
 | 99 | [Decisões Pendentes](99-decisoes-pendentes.md) | O que ainda bloqueia o fechamento do escopo |
 | — | [Glossário](glossario.md) | Termos do domínio |
 | — | [ADRs](adr/) | Registros de decisão de arquitetura (formato MADR) |
