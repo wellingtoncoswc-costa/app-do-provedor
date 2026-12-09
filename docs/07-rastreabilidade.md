@@ -24,3 +24,4 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 | RF-070 a RF-072 | RN-70 a RN-72 | — | OB-05 | — |
 | RF-047, RF-048 | RN-49 | UC-12 | OB-01 | — |
 | RF-080 a RF-087 | RN-80 a RN-84, RN-62 | UC-11, UC-13 | OB-01 | — |
+| RF-050, RF-052, RF-053 | RN-50, RN-52 | — | — | `test_chat_api.py`, `test_chat_adaptadores.py` (BFF); AbbyChat: `test_app_chat.py`. Tela do app: T6a parte C. RF-051 (mídia) e RF-054 (push): T6b/T6c |

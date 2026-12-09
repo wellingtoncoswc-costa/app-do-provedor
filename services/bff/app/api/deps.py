@@ -32,6 +32,7 @@ class Sessao:
     contratos: tuple[int, ...]
     dispositivo: str
     familia: str
+    tenant: str
 
 
 async def sessao(
@@ -51,7 +52,7 @@ async def sessao(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail={"codigo": "SESSAO_INVALIDA"})
     contratos = dados.get("ctr")
     assert isinstance(contratos, list)
-    return Sessao(str(dados["sub"]), tuple(int(c) for c in contratos), str(dados.get("dev", "")), familia)
+    return Sessao(str(dados["sub"]), tuple(int(c) for c in contratos), str(dados.get("dev", "")), familia, t.config_id)
 
 
 def contrato_autorizado(contrato_id: int, s: Annotated[Sessao, Depends(sessao)]) -> int:
