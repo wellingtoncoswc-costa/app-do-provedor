@@ -34,7 +34,7 @@ Feito: Nginx + TLS (Let's Encrypt, vence em 09/03/2027), BFF e Redis no projeto 
 Falta:
 1. **Confirmar que o e-mail de teste chegou** e em qual pasta (caixa de entrada ou spam). Se cair em spam, conferir **SPF e DKIM** de `vipsfibra.com.br` no Titan.
 2. **WhatsApp (em andamento):** hoje só quem tem e-mail cadastrado consegue entrar; celular recebe `CANAL_NAO_SUPORTADO`. O BFF já está configurado (`BFF_ABBYCHAT_OTP_URL` e `BFF_ABBYCHAT_OTP_KEY` em `infra/prod.env`; rede dedicada `abby-app-otp` por `infra/docker-compose.otp-whatsapp.yml`). Falta, nesta ordem:
-   1. **Mesclar no `main` do AbbyChat os 5 commits que só existem na branch implantada** (`feat/transbordo-wa-web`, depois do PR #104; sem PR). **Implantar o `main` antes disso desfaz correções que estão rodando em produção**, inclusive no frontend.
+   1. **Mesclar telecomia#106** (os 5 commits que só existem na branch implantada, `feat/transbordo-wa-web`, depois do PR #104). **Implantar o `main` antes disso desfaz correções que estão rodando em produção**, inclusive no frontend.
    2. Aprovar o template de Autenticação no Meta/360dialog.
    3. Pôr `APP_OTP_API_KEY` no `.env` do AbbyChat (mesmo valor de `BFF_ABBYCHAT_OTP_KEY`).
    4. Mesclar telecomia#105 e implantar (`docker compose up -d backend` recria o backend; cria a rede `abby-app-otp`).
