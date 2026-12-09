@@ -5,6 +5,7 @@ import {
   itensDaLista,
   reduzir,
   rotuloDia,
+  textoVisivel,
   ultimoId,
 } from './mensagens';
 
@@ -87,5 +88,20 @@ describe('itensDaLista', () => {
     const itens = itensDaLista({ servidor: [msg(1, 'ia', 'a')], pendentes: [{ clientMsgId: 'u', texto: 'x', estado: 'falhou', criadaEm: 1 }], carregado: true }, agora);
     const chaves = itens.map((i) => i.chave);
     expect(new Set(chaves).size).toBe(chaves.length);
+  });
+});
+
+describe('textoVisivel (esconde as marcações do servidor quando há anexo)', () => {
+  const m = (texto: string, temAnexo: boolean): MensagemServidor => ({
+    id: 1, autor: 'cliente', texto, criada_em: null,
+    anexos: temAnexo ? [{ indice: 0, tipo: 'image', nome: null, mime: null, tamanho_bytes: null, disponivel: true }] : [],
+  });
+  it('some "[Imagem]", "[Documento]" e "[Mensagem de voz]" quando existe anexo', () => {
+    for (const t of ['[Imagem]', '[Documento]', '[Mensagem de voz]']) expect(textoVisivel(m(t, true))).toBe('');
+  });
+  it('mantém a legenda e o texto normal, e a marcação se não houver anexo', () => {
+    expect(textoVisivel(m('segue minha fatura', true))).toBe('segue minha fatura');
+    expect(textoVisivel(m('[Imagem]', false))).toBe('[Imagem]');
+    expect(textoVisivel(m('oi', false))).toBe('oi');
   });
 });

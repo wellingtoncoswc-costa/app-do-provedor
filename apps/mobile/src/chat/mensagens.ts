@@ -1,22 +1,44 @@
 /** Estado do chat do app (RF-050, RF-053). Lógica pura, sem React nem rede: testada em mensagens.test.ts. */
+import type { ArquivoLocal } from './anexos';
 
 export type Autor = 'cliente' | 'ia' | 'atendente';
-export type Anexo = { tipo: string | null; rotulo: string | null };
+/** Anexo como o BFF o devolve: sem URL. O arquivo vem por rota autenticada (`/v1/chat/anexos/{mensagem}/{indice}`). */
+export type Anexo = {
+  indice: number;
+  tipo: string | null;
+  nome: string | null;
+  mime: string | null;
+  tamanho_bytes: number | null;
+  disponivel: boolean;
+};
 /** Mensagem como o AbbyChat a devolve (ids canônicos). */
 export type MensagemServidor = { id: number; autor: Autor; texto: string; criada_em: string | null; anexos: Anexo[] };
 /** Mensagem do assinante ainda não confirmada. `clientMsgId` torna o reenvio idempotente no AbbyChat. */
-export type Pendente = { clientMsgId: string; texto: string; estado: 'enviando' | 'falhou'; criadaEm: number };
+export type Pendente = {
+  clientMsgId: string;
+  texto: string;
+  estado: 'enviando' | 'falhou';
+  criadaEm: number;
+  anexo?: ArquivoLocal; // guardado para o reenvio (mesmo client_msg_id, mesmo arquivo)
+};
 
 export type EstadoChat = { servidor: MensagemServidor[]; pendentes: Pendente[]; carregado: boolean };
 
 export type Acao =
   | { tipo: 'historico'; mensagens: MensagemServidor[] }
-  | { tipo: 'enviar'; clientMsgId: string; texto: string; agora: number }
+  | { tipo: 'enviar'; clientMsgId: string; texto: string; agora: number; anexo?: ArquivoLocal }
   | { tipo: 'enviado'; clientMsgId: string }
   | { tipo: 'falhou'; clientMsgId: string }
   | { tipo: 'reenviar'; clientMsgId: string };
 
 export const ESTADO_INICIAL: EstadoChat = { servidor: [], pendentes: [], carregado: false };
+
+const MARCACOES = new Set(['[Imagem]', '[Documento]', '[Mensagem de voz]']);
+
+/** O servidor grava "[Imagem]" etc. quando não há legenda; com anexo na tela, a marcação não deve aparecer. */
+export function textoVisivel(m: MensagemServidor): string {
+  return m.anexos.length > 0 && MARCACOES.has(m.texto.trim()) ? '' : m.texto;
+}
 
 export function ultimoId(mensagens: MensagemServidor[]): number {
   return mensagens.reduce((max, m) => (m.id > max ? m.id : max), 0);
@@ -38,7 +60,10 @@ export function reduzir(e: EstadoChat, a: Acao): EstadoChat {
       return { ...e, servidor: mesclar(e.servidor, a.mensagens), carregado: true };
     case 'enviar':
       if (e.pendentes.some((p) => p.clientMsgId === a.clientMsgId)) return e;
-      return { ...e, pendentes: [...e.pendentes, { clientMsgId: a.clientMsgId, texto: a.texto, estado: 'enviando', criadaEm: a.agora }] };
+      return {
+        ...e,
+        pendentes: [...e.pendentes, { clientMsgId: a.clientMsgId, texto: a.texto, estado: 'enviando', criadaEm: a.agora, anexo: a.anexo }],
+      };
     case 'enviado':
       return { ...e, pendentes: e.pendentes.filter((p) => p.clientMsgId !== a.clientMsgId) };
     case 'falhou':

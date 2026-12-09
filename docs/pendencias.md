@@ -62,6 +62,15 @@ Pronto no código, **nada implantado**. Falta, nesta ordem:
 5. Só depois esvaziar a lista de piloto.
 Limitações conhecidas: sem limite de conexões WebSocket por documento; um assinante com vários contratos tem uma conversa só; anexos aparecem como aviso (T6b); sem push (T6c); os atalhos e o cartão de senha do Wi-Fi do design 13 são da T7.
 
+## T6b — mídia no chat (telecomia#110, app-do-provedor#16 e a Parte C do app)
+Pronto no código; **nada implantado**. Falta, nesta ordem (roteiro em `docs/deploy-producao.md`):
+1. Mesclar os três PRs; implantar o AbbyChat (trava do `.env`) e o BFF; **reinstalar o Nginx** (o upload de 5 MB recebe 413 sem isso).
+2. **Novo build do EAS**: o app ganhou módulos nativos (`expo-image-picker`, `expo-document-picker`, `expo-audio`, `expo-file-system`, `expo-sharing`) e permissões. O APK anterior não os tem.
+3. **Teste num celular real, nos dois sistemas** (nada disto foi visto rodando): galeria e câmera (iOS devolve JPEG com o modo `Compatible`? Android pede a câmera?), PDF, gravação de áudio e o envio automático aos 3 min, miniatura de foto, abrir PDF (`File.preview` com *fallback* para o compartilhar), tocar áudio, reenvio após falha, anexo que o atendente devolve.
+4. Conferir no painel do AbbyChat que o atendente **vê** a foto/PDF/áudio do assinante e que a transcrição do áudio funciona (chave do Whisper).
+5. **RF-009:** quando o PR #15 e este estiverem no `main`, `limparDadosLocais` precisa chamar `limparCacheAnexos()` (hoje só `sair()` o chama). Sem isso, a exclusão de dados deixa anexos baixados no cache do aparelho.
+Limitações: sem antivírus nem reencode de imagem; vídeo, Pix/QR e anexo por URL externa (ex.: boleto no SGP) aparecem só como aviso; áudio limitado a 3 min pelo app e 5 MB pelo servidor; o BFF lê o arquivo na memória (até 10 MB) para validar os bytes.
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 

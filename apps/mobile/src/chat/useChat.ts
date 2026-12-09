@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { api, mensagemDeErro, renovarSessao, urlWebSocketChat } from '../api/client';
 import { ErroApi } from '../api/tipos';
 import { useSessao } from '../session/store';
+import type { ArquivoLocal } from './anexos';
 import { ESTADO_INICIAL, itensDaLista, reduzir, ultimoId } from './mensagens';
 import { ChatSocket, type EstadoSocket } from './socket';
 
@@ -86,9 +87,10 @@ export function useChat() {
   }, [buscar]);
 
   const transmitir = useCallback(
-    async (clientMsgId: string, texto: string) => {
+    async (clientMsgId: string, texto: string, anexo?: ArquivoLocal) => {
       try {
-        await api.chatEnviar(texto, clientMsgId);
+        if (anexo) await api.chatAnexar(anexo, clientMsgId, texto || undefined);
+        else await api.chatEnviar(texto, clientMsgId);
         await buscar(); // a mensagem entra pelo histórico; só então o "pendente" some (sem piscar)
         dispatch({ tipo: 'enviado', clientMsgId });
         setErro(null);
@@ -111,14 +113,27 @@ export function useChat() {
     [transmitir],
   );
 
-  const reenviar = useCallback(
-    (clientMsgId: string, texto: string) => {
-      dispatch({ tipo: 'reenviar', clientMsgId });
-      void transmitir(clientMsgId, texto); // mesmo client_msg_id: o AbbyChat não duplica
+  /** Foto, PDF ou áudio, com a legenda opcional. O arquivo fica no pendente para o reenvio usar o mesmo client_msg_id. */
+  const enviarAnexo = useCallback(
+    (arquivo: ArquivoLocal, legenda = '') => {
+      const clientMsgId = Crypto.randomUUID();
+      const texto = legenda.trim().slice(0, 500);
+      dispatch({ tipo: 'enviar', clientMsgId, texto, agora: Date.now(), anexo: arquivo });
+      void transmitir(clientMsgId, texto, arquivo);
     },
     [transmitir],
   );
 
+  const reenviar = useCallback(
+    (clientMsgId: string, texto: string, anexo?: ArquivoLocal) => {
+      dispatch({ tipo: 'reenviar', clientMsgId });
+      void transmitir(clientMsgId, texto, anexo); // mesmo client_msg_id: o AbbyChat não duplica
+    },
+    [transmitir],
+  );
+
+  const avisar = useCallback((mensagem: string | null) => setErro(mensagem), []);
+
   const itens = useMemo(() => itensDaLista(estado, new Date()), [estado]);
-  return { itens, conexao, indisponivel, erro, carregado: estado.carregado, enviar, reenviar };
+  return { itens, conexao, indisponivel, erro, carregado: estado.carregado, enviar, enviarAnexo, reenviar, avisar };
 }

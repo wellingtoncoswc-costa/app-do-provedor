@@ -2,6 +2,10 @@ import Constants from 'expo-constants';
 
 import type { MensagemServidor } from '../chat/mensagens';
 import { montarUrlWs } from '../chat/socket';
+import { File } from 'expo-file-system';
+
+import { type ArquivoLocal, extensaoDoMime } from '../chat/anexos';
+import { pastaAnexos } from '../chat/cache';
 import { idAparelho, lerRefresh, nomeAparelho, useSessao } from '../session/store';
 import type { Aparelho, Conexao, Contrato, Fatura, IniciarSaida, Pix, SessaoSaida, Tokens } from './tipos';
 import { ErroApi } from './tipos';
@@ -64,6 +68,40 @@ async function autenticado<T>(metodo: string, caminho: string, corpo?: unknown):
   }
 }
 
+/** POST multipart autenticado (o Content-Type com o boundary é do próprio fetch). Mesma renovação de token do JSON. */
+async function enviarForm<T>(caminho: string, form: FormData): Promise<T> {
+  const tentar = () =>
+    fetch(`${BASE}${caminho}`, {
+      method: 'POST',
+      headers: { 'X-Tenant': TENANT, Authorization: `Bearer ${useSessao.getState().accessToken ?? ''}` },
+      body: form,
+    });
+  let resp = await tentar();
+  if (resp.status === 401 && (await renovarSessao())) resp = await tentar();
+  const json: unknown = await resp.json().catch(() => null);
+  if (!resp.ok) throw new ErroApi(resp.status, (json as { detail?: { codigo?: string } } | null)?.detail?.codigo ?? 'ERRO');
+  return json as T;
+}
+
+/** Baixa um anexo (rota autenticada do BFF) para o cache do app e devolve a uri local. Sem URL pública da mídia. */
+export async function baixarAnexoLocal(mensagemId: number, indice: number, mime: string | null): Promise<string> {
+  const pasta = pastaAnexos();
+  if (!pasta.exists) pasta.create();
+  const destino = new File(pasta, `${mensagemId}-${indice}${extensaoDoMime(mime)}`);
+  if (destino.exists) return destino.uri;
+  const baixar = () =>
+    File.downloadFileAsync(`${BASE}/v1/chat/anexos/${mensagemId}/${indice}`, destino, {
+      headers: { 'X-Tenant': TENANT, Authorization: `Bearer ${useSessao.getState().accessToken ?? ''}` },
+      idempotent: true,
+    });
+  try {
+    return (await baixar()).uri;
+  } catch (e) {
+    if (!(await renovarSessao())) throw e; // token vencido: renova e tenta uma vez; senão propaga
+    return (await baixar()).uri;
+  }
+}
+
 export const api = {
   iniciar: (documento: string) => bruto<IniciarSaida>('POST', '/v1/auth/iniciar', { documento }),
   enviarCodigo: (desafio: string, contatoId: number) =>
@@ -78,6 +116,13 @@ export const api = {
   contratos: () => autenticado<Contrato[]>('GET', '/v1/contratos'),
   chatEnviar: (texto: string, clientMsgId: string) =>
     autenticado<{ ok: boolean }>('POST', '/v1/chat/mensagens', { texto, client_msg_id: clientMsgId }),
+  chatAnexar: (a: ArquivoLocal, clientMsgId: string, legenda?: string) => {
+    const form = new FormData();
+    form.append('client_msg_id', clientMsgId);
+    if (legenda) form.append('legenda', legenda);
+    form.append('file', { uri: a.uri, name: a.nome, type: a.mime } as unknown as Blob);
+    return enviarForm<{ ok: boolean }>('/v1/chat/anexos', form);
+  },
   chatHistorico: (apos: number) => autenticado<MensagemServidor[]>('GET', `/v1/chat/mensagens?apos=${apos}&limite=100`),
   aparelhos: () => autenticado<Aparelho[]>('GET', '/v1/conta/aparelhos'),
   revogarAparelho: (id: string) => autenticado<void>('DELETE', `/v1/conta/aparelhos/${encodeURIComponent(id)}`),
@@ -104,6 +149,10 @@ export const MENSAGENS: Record<string, string> = {
   OTP_INDISPONIVEL: 'Não conseguimos enviar o código agora. Tente de novo em instantes.',
   APARELHO_NAO_ENCONTRADO: 'Este aparelho já não tem acesso à conta.',
   CHAT_INDISPONIVEL: 'O atendimento pelo app não está disponível agora. Tente em instantes.',
+  TIPO_NAO_SUPORTADO: 'Este formato não é aceito. Envie foto (JPEG, PNG ou WebP), PDF ou áudio.',
+  ARQUIVO_GRANDE: 'O arquivo é grande demais. O limite é 10 MB (áudio, 5 MB).',
+  COTA_DIARIA: 'Você atingiu o limite de arquivos enviados hoje. Tente amanhã ou fale com a Vip\'s Fibra.',
+  ANEXO_NAO_ENCONTRADO: 'Este anexo não está mais disponível.',
   LIMITE_DE_MENSAGENS: 'Você enviou muitas mensagens em pouco tempo. Aguarde um minuto.',
 };
 

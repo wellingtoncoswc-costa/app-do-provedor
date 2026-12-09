@@ -83,3 +83,36 @@ describe('app.config', () => {
     }
   });
 });
+
+describe('plugins nativos do chat (T6b)', () => {
+  type Plugin = string | [string, Record<string, unknown>];
+  function plugins(): Plugin[] {
+    process.env.TENANT = 'vips-fibra';
+    let p: Plugin[] = [];
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const fabrica = require('../app.config').default as (c: { config: object }) => { plugins: Plugin[] };
+      p = fabrica({ config: {} }).plugins;
+    });
+    return p;
+  }
+  const opcoes = (p: Plugin[], nome: string) => p.find((x) => Array.isArray(x) && x[0] === nome) as [string, Record<string, unknown>] | undefined;
+
+  it('o plugin de imagens NÃO pode ter microphonePermission: false (bloquearia RECORD_AUDIO e apagaria a descrição do iOS)', () => {
+    const o = opcoes(plugins(), 'expo-image-picker')?.[1];
+    expect(o).toBeDefined();
+    expect(typeof o?.microphonePermission).toBe('string');
+    expect(o?.microphonePermission).not.toBe(false);
+  });
+
+  it('câmera, fotos e microfone têm texto de permissão em português', () => {
+    const p = plugins();
+    const img = opcoes(p, 'expo-image-picker')?.[1] ?? {};
+    const audio = opcoes(p, 'expo-audio')?.[1] ?? {};
+    for (const t of [img.photosPermission, img.cameraPermission, audio.microphonePermission]) {
+      expect(typeof t).toBe('string');
+      expect((t as string).length).toBeGreaterThan(10);
+    }
+    expect(p).toContain('expo-document-picker');
+  });
+});
