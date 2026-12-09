@@ -22,11 +22,17 @@ Ações com efeito no SGP de **produção** (não há homologação). Fazer com 
 6. SMTP: só STARTTLS (porta 587). SSL direto (465) não é suportado; se o provedor exigir, ampliar o `SmtpOtpSender`.
 7. A rota interna do AbbyChat não deve ficar exposta publicamente sem restrição de IP.
 
+## T3 — aparelhos e login (PR empilhado sobre o #5)
+1. **Design da tela de aparelhos conectados à conta (RF-008).** Não existe: a tela 12 do design ("Dispositivos conectados") é do RF-044 (Wi-Fi). Depois do design: tela no app e o app enviar `nome_dispositivo` no login (o BFF já aceita).
+2. **Limite por IP atrás de CGNAT.** Se a Vip's usa CGNAT, vários assinantes compartilham o IP e 20 `iniciar` a cada 15 min pode ser pouco. Os valores são constantes em `app/services/auth.py`; ajustar com dados reais.
+3. **`BFF_IP_HEADER` no Nginx (T4):** configurar o Nginx para sobrescrever `X-Real-IP` com o IP real e definir `BFF_IP_HEADER=X-Real-IP`. Sem isso, o limite vale por IP do proxy.
+4. Captcha invisível: só se houver abuso depois da resposta neutra e do limite por IP.
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 
 ## Fluxo de PRs
-- PR #3 (docs do ambiente), #4 (T1 parte A) e #5 (T2) estão abertos e **empilhados**: #5 depende de #4. Mesclar na ordem #3, #4, #5 e trocar a base do #5 para `main`.
+- PR #3 (docs do ambiente), #4 (T1 parte A), #5 (T2) e o da T3 estão abertos e **empilhados** (cada um depende do anterior). Mesclar na ordem #3, #4, #5, T3, trocando a base de cada um para `main` ao mesclar o anterior.
 - Enquanto o #3 não for mesclado, o `.gitignore` do `credenciais.md` só existe nele.
 
 ## Decisões em aberto
