@@ -1,0 +1,28 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-09T12:20:00Z"},"title":"Vip's Fibra Cliente — Telas do App (MVP)","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":390,"h":844,"title":"01 · Login","is_interactive":true},
+"Codigo.dc.html":{"x":470,"y":0,"w":390,"h":844,"title":"02 · Código de verificação","is_interactive":true},
+"Contratos.dc.html":{"x":940,"y":0,"w":390,"h":844,"title":"03 · Escolher contrato","is_interactive":true},
+"Home.dc.html":{"x":0,"y":1244,"w":390,"h":844,"title":"04 · Início","is_interactive":true},
+"Faturas.dc.html":{"x":470,"y":1244,"w":390,"h":844,"title":"05 · Faturas","is_interactive":true},
+"Pix.dc.html":{"x":940,"y":1244,"w":390,"h":844,"title":"06 · Pagar com Pix","is_interactive":true},
+"Cartao.dc.html":{"x":1410,"y":1244,"w":390,"h":844,"title":"07 · Pagar com cartão","is_interactive":true},
+"Cartoes.dc.html":{"x":1880,"y":1244,"w":390,"h":844,"title":"08 · Cartões e pagamento automático","is_interactive":true},
+"Documentos.dc.html":{"x":0,"y":2488,"w":390,"h":844,"title":"09 · Documentos","is_interactive":true},
+"Speedtest.dc.html":{"x":470,"y":2488,"w":390,"h":844,"title":"10 · Teste de velocidade","is_interactive":true},
+"Wifi.dc.html":{"x":940,"y":2488,"w":390,"h":844,"title":"11 · Meu Wi-Fi","is_interactive":true},
+"Dispositivos.dc.html":{"x":1410,"y":2488,"w":390,"h":844,"title":"12 · Dispositivos conectados","is_interactive":true},
+"Chat.dc.html":{"x":0,"y":3732,"w":390,"h":844,"title":"13 · Atendimento (chat)","is_interactive":true},
+"Avisos.dc.html":{"x":470,"y":3732,"w":390,"h":844,"title":"14 · Notificações e avisos","is_interactive":true},
+"Perfil.dc.html":{"x":940,"y":3732,"w":390,"h":844,"title":"15 · Minha conta","is_interactive":true},
+"Suspenso.dc.html":{"x":1410,"y":3732,"w":390,"h":844,"title":"16 · Início — contrato suspenso","is_interactive":true}
+},
+"order":["Main.dc.html","Codigo.dc.html","Contratos.dc.html","Home.dc.html","Faturas.dc.html","Pix.dc.html","Cartao.dc.html","Cartoes.dc.html","Documentos.dc.html","Speedtest.dc.html","Wifi.dc.html","Dispositivos.dc.html","Chat.dc.html","Avisos.dc.html","Perfil.dc.html","Suspenso.dc.html"],
+"notes":{
+"t1":{"x":0,"y":-260,"text":"Acesso","kind":"title1","maxW":1330},
+"t2":{"x":0,"y":984,"text":"Início e financeiro","kind":"title1","maxW":2270},
+"t3":{"x":0,"y":2228,"text":"Documentos, conexão e Wi-Fi","kind":"title1","maxW":1800},
+"t4":{"x":0,"y":3472,"text":"Atendimento e conta","kind":"title1","maxW":1800},
+"n1":{"x":1410,"y":0,"w":300,"text":"MVP de aprovação visual.\n\nCores e logo da Vip's Fibra: azul-marinho para ações e cabeçalhos, verde para status positivos e destaques.\n\nTelas interativas: use Play para navegar pelos botões e pela barra inferior.","fill":"blue"}
+},
+"designSystems":[]}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Notificações e avisos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B4A8B}a:hover{color:#062A55}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F6FA; font-family: Inter, sans-serif; color: #0F1E33; display: flex; flex-direction: column">
+  <div style="background: #FFFFFF; height: 64px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #E3E9F1; flex: none">
+    <a href="Home.dc.html" aria-label="Voltar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #062A55"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; font-family: Poppins, sans-serif; font-size: 18px; color: #062A55; flex-grow: 1">Notificações</h1>
+    <a href="Perfil.dc.html" aria-label="Preferências de notificação" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #4A5B72"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></a>
+  </div>
+  <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="background: #062A55; color: #FFFFFF; border-radius: 18px; padding: 16px; display: flex; gap: 12px">
+      <span style="width: 40px; height: 40px; border-radius: 12px; background: #0E3A6E; display: flex; align-items: center; justify-content: center; flex: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9FE3B4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; font-weight: 600; color: #9FE3B4">MANUTENÇÃO PROGRAMADA NA SUA REGIÃO</span>
+        <span style="font-size: 15px; font-weight: 600">Quinta, 12/12, das 01h às 04h</span>
+        <span style="font-size: 13px; line-height: 19px; color: #C5D3E6">Melhoria na rede do seu bairro. A internet pode oscilar nesse período.</span>
+      </div>
+    </div>
+    <h2 style="margin: 6px 4px 0; font-family: Poppins, sans-serif; font-size: 15px; color: #062A55">Recentes</h2>
+    <div style="background: #FFFFFF; border-radius: 16px; padding: 4px 16px">
+      <sc-for list="{{items}}" as="n" hint-placeholder-count="6">
+        <div style="display: flex; gap: 12px; padding: 13px 0; border-bottom: {{n.border}}">
+          <span style="width: 36px; height: 36px; border-radius: 10px; background: {{n.bg}}; color: {{n.fg}}; display: flex; align-items: center; justify-content: center; flex: none; font-size: 14px; font-weight: 700">{{n.tag}}</span>
+          <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1">
+            <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 14px; font-weight: 600">{{n.title}}</span><span style="font-size: 12px; color: #4A5B72; flex: none">{{n.when}}</span></div>
+            <span style="font-size: 13px; line-height: 18px; color: #4A5B72">{{n.text}}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = ['#E6F7EC', '#0A7A2F'], info = ['#EEF4FB', '#0B4A8B'], warn = ['#FFF7E6', '#9A5B00'];
+    const raw = [
+      ['Pagamento confirmado', 'Recebemos o Pix da fatura de dezembro. Obrigado!', '08/12', '✓', ok],
+      ['Nova mensagem do atendimento', 'Sua solicitação foi respondida. Toque para ver.', '06/12', '•', info],
+      ['Documento para assinar', 'O termo aditivo de upgrade está disponível.', '05/12', '!', warn],
+      ['Fatura disponível', 'A fatura de janeiro (R$ 99,90) já está no app.', '01/12', '$', info],
+      ['Lembrete de vencimento', 'Sua fatura vence em 3 dias.', '07/11', '!', warn],
+      ['Manutenção concluída', 'A rede do seu bairro voltou ao normal.', '28/10', '✓', ok]
+    ];
+    return { items: raw.map((r, i) => ({ title: r[0], text: r[1], when: r[2], tag: r[3], bg: r[4][0], fg: r[4][1], border: i === raw.length - 1 ? 'none' : '1px solid #EEF2F7' })) };
+  }
+}
+</script>
+</body>
+</html>

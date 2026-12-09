@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cartões e pagamento automático</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B4A8B}a:hover{color:#062A55}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F3F6FA; font-family: Inter, sans-serif; color: #0F1E33; display: flex; flex-direction: column">
+  <div style="background: #FFFFFF; height: 64px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #E3E9F1; flex: none">
+    <a href="Perfil.dc.html" aria-label="Voltar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #062A55"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; font-family: Poppins, sans-serif; font-size: 18px; color: #062A55">Pagamento automático</h1>
+  </div>
+  <div style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="background: #062A55; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px; color: #FFFFFF">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <span style="font-size: 14px; font-weight: 600">Débito automático no cartão</span>
+        <button onClick="{{toggle}}" aria-pressed="{{on}}" aria-label="Pagamento automático" style="position: relative; width: 52px; height: 32px; border: none; border-radius: 999px; background: {{trackColor}}; cursor: pointer; padding: 0">
+          <span aria-hidden="true" style="position: absolute; top: 4px; left: {{knobLeft}}; width: 24px; height: 24px; border-radius: 999px; background: #FFFFFF"></span>
+        </button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-family: Poppins, sans-serif; font-size: 20px; font-weight: 600">{{statusTitle}}</span>
+        <span style="font-size: 13px; line-height: 19px; color: #C5D3E6">{{statusText}}</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; background: #0E3A6E; border-radius: 12px; padding: 12px">
+        <span style="width: 40px; height: 26px; border-radius: 5px; background: #FFFFFF; color: #062A55; font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center">VISA</span>
+        <span style="font-size: 14px; flex-grow: 1">Crédito •••• 4417</span>
+        <span style="font-size: 12px; color: #C5D3E6">Contrato 1302</span>
+      </div>
+    </div>
+    <h2 style="margin: 4px 4px 0; font-family: Poppins, sans-serif; font-size: 15px; color: #062A55">Cartões salvos</h2>
+    <div style="background: #FFFFFF; border-radius: 16px; padding: 4px 16px">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #EEF2F7">
+        <span style="width: 44px; height: 30px; border-radius: 6px; background: #062A55; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">VISA</span>
+        <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1"><span style="font-size: 15px; font-weight: 600">•••• 4417</span><span style="font-size: 12px; color: #4A5B72">Validade 08/29 · usado no automático</span></span>
+        <button aria-label="Remover cartão final 4417" style="width: 44px; height: 44px; border: none; background: none; color: #B42318; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0">
+        <span style="width: 44px; height: 30px; border-radius: 6px; background: #E8590C; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">MC</span>
+        <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1"><span style="font-size: 15px; font-weight: 600">•••• 0932</span><span style="font-size: 12px; color: #4A5B72">Validade 03/28</span></span>
+        <button aria-label="Remover cartão final 0932" style="width: 44px; height: 44px; border: none; background: none; color: #B42318; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+      </div>
+    </div>
+    <a href="Cartao.dc.html" style="height: 52px; border-radius: 14px; border: 1.5px dashed #9FB3CC; color: #0B4A8B; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-weight: 600; font-size: 15px; background: #FFFFFF">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Adicionar cartão
+    </a>
+    <div style="display: flex; gap: 10px; align-items: flex-start; background: #EEF4FB; border-radius: 14px; padding: 14px; font-size: 13px; line-height: 19px; color: #33445C">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B4A8B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      Se a cobrança não for aprovada, avisamos você e a fatura continua disponível para pagar por Pix ou boleto.
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { on: true }; }
+  renderVals() {
+    const on = this.state.on;
+    return {
+      on,
+      trackColor: on ? '#04BA35' : '#5B7394',
+      knobLeft: on ? '24px' : '4px',
+      statusTitle: on ? 'Ativo' : 'Desativado',
+      statusText: on ? 'Suas faturas são cobradas no cartão abaixo na data de vencimento.' : 'Você paga cada fatura por Pix, boleto ou cartão quando quiser.',
+      toggle: () => this.setState({ on: !this.state.on })
+    };
+  }
+}
+</script>
+</body>
+</html>

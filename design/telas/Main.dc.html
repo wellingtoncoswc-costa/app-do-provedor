@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Login</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B4A8B}a:hover{color:#062A55}
+input:focus{outline:2px solid #0B4A8B;outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; font-family: Inter, sans-serif; color: #0F1E33; display: flex; flex-direction: column; padding: 72px 24px 32px">
+  <div style="display: flex; justify-content: center">
+    <img src="../assets/logo-azul.png" alt="Vip's Fibra — A internet da sua confiança" style="width: 210px; height: auto">
+  </div>
+  <div style="margin-top: 48px; display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-family: Poppins, sans-serif; font-size: 26px; line-height: 34px; color: #062A55">Acesse sua conta</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 22px; color: #4A5B72">Informe o CPF ou CNPJ do titular do contrato.</p>
+  </div>
+  <div style="margin-top: 28px; display: flex; flex-direction: column; gap: 8px">
+    <label for="doc" style="font-size: 14px; font-weight: 600; color: #0F1E33">CPF ou CNPJ</label>
+    <input id="doc" inputmode="numeric" placeholder="000.000.000-00" style="height: 52px; box-sizing: border-box; border: 1.5px solid #C9D3E1; border-radius: 12px; padding: 0 16px; font-size: 17px; font-family: Inter, sans-serif; color: #0F1E33; background: #F7F9FC">
+  </div>
+  <a href="Codigo.dc.html" style="margin-top: 20px; height: 54px; border-radius: 14px; background: #0B4A8B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; text-decoration: none">Continuar</a>
+  <div style="margin-top: 20px; display: flex; gap: 12px; align-items: flex-start; background: #EEF4FB; border-radius: 12px; padding: 14px 16px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B4A8B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <p style="margin: 0; font-size: 13px; line-height: 19px; color: #33445C">Por segurança, vamos enviar um código para o WhatsApp ou e-mail cadastrado no seu contrato.</p>
+  </div>
+  <div style="flex-grow: 1"></div>
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+    <p style="margin: 0; font-size: 14px; color: #4A5B72">Ainda não é cliente?</p>
+    <a href="Chat.dc.html" style="font-size: 15px; font-weight: 600; text-decoration: none; color: #0A7A2F">Fale com a Vip's Fibra</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
