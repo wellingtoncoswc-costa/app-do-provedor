@@ -49,7 +49,7 @@ Fonte: coleção Postman oficial do SGP (277 requisições, recebida em 2026-12-
 ## 4. Itens para o spike (Sprint 0)
 
 1. Formato de resposta de `Fatura – Gerar PIX` (copia-e-cola, QR em imagem ou só texto).
-2. Códigos de `contratoStatus` e `statusid` (ativo, suspenso, reduzido, cancelado). **Parcial (2026-12-09):** observados apenas `contratoStatus=1` / `"Ativo"` (contratos) e `statusid=2` (fatura paga). Suspenso, reduzido, cancelado e `statusid` de fatura aberta seguem como hipótese; confirmar com contratos nesses estados.
+2. Códigos de `contratoStatus` e `statusid` (ativo, suspenso, reduzido, cancelado). **Parcial (2026-12-09):** observados `contratoStatus=1` / `"Ativo"` (contratos) e, nas faturas, `statusid=1` / `"Gerado"` (aberta) e `statusid=2` / `"Pago"`. Suspenso, reduzido, cancelado e fatura cancelada seguem como hipótese; confirmar com contratos/faturas nesses estados.
 3. Teste de `Cartão - Cadastrar` só com `payment_token`, com o gateway da Vips.
 4. Como as faturas pagas por Pix aparecem no `Fatura – Listar` e com que atraso (define o intervalo do polling).
 5. API do Abby ACS para o BFF (Wi-Fi, hosts, TR-143 na XC220-G3, reboot).
