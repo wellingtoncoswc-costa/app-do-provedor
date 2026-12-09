@@ -5,7 +5,7 @@ import httpx
 import pytest
 import respx
 
-from app.adapters.sgp.client import SgpClient
+from app.adapters.sgp.client import SgpClient, _situacao_contrato
 from app.domain.models import SituacaoContrato, SituacaoFatura, TipoContato
 from app.ports.erp import ErpIndisponivel
 
@@ -140,3 +140,17 @@ async def test_RF002_contato_sem_valor_e_ignorado(sgp: SgpClient) -> None:
     respx.post(f"{BASE}/api/ura/consultacliente/").mock(return_value=httpx.Response(200, json=corpo))
     cliente = await sgp.buscar_cliente("52998224725")
     assert cliente is not None and cliente.contatos == ()
+
+
+@pytest.mark.parametrize(
+    ("display", "esperado"),
+    [
+        ("Ativo", SituacaoContrato.ATIVO),  # observado no SGP real (contratoStatus=1)
+        (" Suspenso ", SituacaoContrato.SUSPENSO),  # hipótese, ainda não observado
+        ("Cancelado", SituacaoContrato.CANCELADO),  # hipótese, ainda não observado
+        (None, SituacaoContrato.OUTRO),
+        ("Qualquer coisa", SituacaoContrato.OUTRO),
+    ],
+)
+def test_RF005_situacao_do_contrato(display: str | None, esperado: SituacaoContrato) -> None:
+    assert _situacao_contrato(display) == esperado
