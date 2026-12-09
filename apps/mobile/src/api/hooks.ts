@@ -1,0 +1,28 @@
+import { useQuery } from '@tanstack/react-query';
+
+import { useSessao } from '../session/store';
+import { api } from './client';
+
+export function useContratoAtual() {
+  const { contratos, contratoId } = useSessao();
+  return contratos.find((c) => c.id === contratoId) ?? null;
+}
+
+export function useFaturas(situacao: 'abertas' | 'pagas') {
+  const contratoId = useSessao((e) => e.contratoId);
+  return useQuery({
+    queryKey: ['faturas', contratoId, situacao],
+    queryFn: () => api.faturas(contratoId as number, situacao),
+    enabled: contratoId !== null,
+  });
+}
+
+export function useConexao() {
+  const contratoId = useSessao((e) => e.contratoId);
+  return useQuery({
+    queryKey: ['conexao', contratoId],
+    queryFn: () => api.conexao(contratoId as number),
+    enabled: contratoId !== null,
+    staleTime: 30_000,
+  });
+}

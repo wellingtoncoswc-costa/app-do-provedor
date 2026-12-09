@@ -1,0 +1,63 @@
+"""Montagem das dependências por tenant (white-label, RF-071)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from app.adapters.otp.dev_sender import DevOtpSender
+from app.adapters.sgp.client import SgpClient
+from app.adapters.store.memory import MemoryStore
+from app.adapters.store.redis_store import RedisStore
+from app.config import Settings, TenantConfig
+from app.ports.erp import ErpPort
+from app.ports.otp import KeyValueStore, OtpSender
+from app.services.auth import AuthService
+from app.services.faturas import FaturasService
+
+
+@dataclass
+class TenantServices:
+    config_id: str
+    erp: ErpPort
+    auth: AuthService
+    faturas: FaturasService
+
+
+class Container:
+    def __init__(self, tenants: dict[str, TenantServices]) -> None:
+        self.tenants = tenants
+
+    @classmethod
+    def montar(
+        cls,
+        settings: Settings,
+        tenants: dict[str, TenantConfig],
+        store: KeyValueStore | None = None,
+        sender: OtpSender | None = None,
+        erps: dict[str, ErpPort] | None = None,
+    ) -> Container:
+        if store is None:
+            store = RedisStore(settings.redis_url) if settings.redis_url else MemoryStore()
+        if sender is None:
+            if settings.ambiente != "dev":
+                raise RuntimeError("Fora de dev é obrigatório um OtpSender real (AbbyChat/SMS)")
+            sender = DevOtpSender()
+        servicos: dict[str, TenantServices] = {}
+        for tid, cfg in tenants.items():
+            erp = (erps or {}).get(tid) or SgpClient(cfg.sgp_base_url, cfg.sgp_app, cfg.sgp_token)
+            servicos[tid] = TenantServices(
+                config_id=tid,
+                erp=erp,
+                auth=AuthService(
+                    tid,
+                    cfg.nome_app,
+                    erp,
+                    store,
+                    sender,
+                    settings.jwt_secret,
+                    settings.access_ttl_segundos,
+                    settings.refresh_ttl_segundos,
+                ),
+                faturas=FaturasService(erp),
+            )
+        return cls(servicos)

@@ -1,0 +1,125 @@
+from datetime import date
+from decimal import Decimal
+
+import httpx
+import pytest
+import respx
+
+from app.adapters.sgp.client import SgpClient
+from app.domain.models import SituacaoContrato, SituacaoFatura, TipoContato
+from app.ports.erp import ErpIndisponivel
+
+BASE = "https://sgp.exemplo"
+
+CONSULTA = {
+    "msg": "Contrato(s) Localizado(s)",
+    "contratos": [
+        {
+            "contratoId": 1302,
+            "contratoStatusDisplay": " Ativo ",
+            "planointernet": "Fibra 500 Mega",
+            "razaoSocial": "MARIA SOUZA",
+            "telefones": ["(73) 99999-1234"],
+            "emails": ["maria@exemplo.com"],
+            "endereco_logradouro": "Rua A",
+            "endereco_numero": 120,
+            "endereco_cidade": "Itabela",
+            "contratoCentralSenha": "SEGREDO1",
+            "servico_senha": "SEGREDO2",
+            "servico_wifi_password": "SEGREDO3",
+        },
+        {
+            "contratoId": 1877,
+            "contratoStatusDisplay": " Suspenso ",
+            "planointernet": "300",
+            "telefones": ["(73) 99999-1234"],
+        },
+        {"contratoId": 900, "contratoStatusDisplay": "Cancelado", "planointernet": "x"},
+    ],
+}
+
+
+@pytest.fixture
+def sgp() -> SgpClient:
+    return SgpClient(BASE, "abby", "token-secreto", httpx.AsyncClient())
+
+
+@respx.mock
+async def test_buscar_cliente_mapeia_contratos_e_contatos(sgp: SgpClient) -> None:
+    rota = respx.post(f"{BASE}/api/ura/consultacliente/").mock(return_value=httpx.Response(200, json=CONSULTA))
+    cliente = await sgp.buscar_cliente("52998224725")
+    assert cliente is not None
+    corpo = rota.calls[0].request.content.decode()
+    assert "cpfcnpj=529.982.247-25" in corpo and "token=token-secreto" in corpo
+    assert [c.situacao for c in cliente.contratos] == [
+        SituacaoContrato.ATIVO,
+        SituacaoContrato.SUSPENSO,
+        SituacaoContrato.CANCELADO,
+    ]
+    assert {c.tipo for c in cliente.contatos} == {TipoContato.CELULAR, TipoContato.EMAIL}
+    assert len(cliente.contatos) == 2  # telefone repetido não duplica
+
+
+@respx.mock
+async def test_RN09_campos_sensiveis_do_sgp_nunca_chegam_ao_dominio(sgp: SgpClient) -> None:
+    respx.post(f"{BASE}/api/ura/consultacliente/").mock(return_value=httpx.Response(200, json=CONSULTA))
+    cliente = await sgp.buscar_cliente("52998224725")
+    texto = repr(cliente)
+    for segredo in ("SEGREDO1", "SEGREDO2", "SEGREDO3"):
+        assert segredo not in texto
+
+
+@respx.mock
+async def test_cliente_inexistente(sgp: SgpClient) -> None:
+    respx.post(f"{BASE}/api/ura/consultacliente/").mock(return_value=httpx.Response(200, json={"contratos": []}))
+    assert await sgp.buscar_cliente("52998224725") is None
+
+
+@respx.mock
+async def test_listar_faturas(sgp: SgpClient) -> None:
+    respx.post(f"{BASE}/api/central/titulos/").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "faturas": [
+                    {
+                        "id": 63675,
+                        "statusid": 1,
+                        "valor": 100,
+                        "valorcorrigido": 104.13,
+                        "vencimento": "2027-01-10",
+                        "data_pagamento": None,
+                        "linhadigitavel": "0049 1",
+                        "link": "/teste/boleto/63530-X/",
+                    },
+                    {
+                        "id": 61749,
+                        "statusid": 2,
+                        "valor": 100,
+                        "vencimento": "2026-12-10",
+                        "data_pagamento": "2026-12-08",
+                    },
+                ]
+            },
+        )
+    )
+    faturas = await sgp.listar_faturas(1302)
+    assert faturas[0].situacao is SituacaoFatura.ABERTA
+    assert faturas[0].valor_atualizado == Decimal("104.13")
+    assert faturas[0].pdf_url == f"{BASE}/teste/boleto/63530-X/"
+    assert faturas[1].pago_em == date(2026, 12, 8)
+
+
+@respx.mock
+async def test_status_conexao(sgp: SgpClient) -> None:
+    respx.post(f"{BASE}/api/central/verificaacesso/").mock(
+        return_value=httpx.Response(200, json={"status": 0, "msg": "Serviço Offline"})
+    )
+    assert (await sgp.status_conexao(1302)).online is False
+
+
+@respx.mock
+async def test_erro_do_sgp_vira_erp_indisponivel(sgp: SgpClient) -> None:
+    respx.post(f"{BASE}/api/central/titulos/").mock(return_value=httpx.Response(500))
+    with pytest.raises(ErpIndisponivel):
+        await sgp.listar_faturas(1)

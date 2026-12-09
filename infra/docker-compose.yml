@@ -1,0 +1,14 @@
+# Ambiente de desenvolvimento do BFF. Uso: docker compose -f infra/docker-compose.yml up --build
+services:
+  bff:
+    build: ../services/bff
+    env_file: ../services/bff/.env
+    volumes:
+      - ../services/bff/tenants.json:/app/tenants.json:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]

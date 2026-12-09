@@ -1,0 +1,75 @@
+/**
+ * Sessão do assinante. O refresh token e o ID do aparelho ficam no SecureStore
+ * (Keychain/Keystore, RNF-007); o access token só em memória.
+ */
+import * as Crypto from 'expo-crypto';
+import * as SecureStore from 'expo-secure-store';
+import { create } from 'zustand';
+
+import type { Contrato, SessaoSaida, Tokens } from '../api/tipos';
+
+const CHAVE_REFRESH = 'abby.refresh';
+const CHAVE_APARELHO = 'abby.aparelho';
+const CHAVE_CONTRATO = 'abby.contrato';
+const CHAVE_BIOMETRIA = 'abby.biometria';
+
+type Estado = {
+  pronto: boolean;
+  accessToken: string | null;
+  nome: string | null;
+  contratos: Contrato[];
+  contratoId: number | null;
+  iniciarSessao: (s: SessaoSaida) => Promise<void>;
+  atualizarTokens: (t: Tokens) => Promise<void>;
+  escolherContrato: (id: number) => Promise<void>;
+  sair: () => Promise<void>;
+  marcarPronto: () => void;
+};
+
+export const useSessao = create<Estado>((set) => ({
+  pronto: false,
+  accessToken: null,
+  nome: null,
+  contratos: [],
+  contratoId: null,
+  iniciarSessao: async (s) => {
+    await SecureStore.setItemAsync(CHAVE_REFRESH, s.refresh_token);
+    const salvo = Number(await SecureStore.getItemAsync(CHAVE_CONTRATO));
+    const padrao = s.contratos.find((c) => c.id === salvo)?.id ?? (s.contratos.length === 1 ? s.contratos[0].id : null);
+    set({ accessToken: s.access_token, nome: s.nome, contratos: s.contratos, contratoId: padrao });
+  },
+  atualizarTokens: async (t) => {
+    await SecureStore.setItemAsync(CHAVE_REFRESH, t.refresh_token);
+    set({ accessToken: t.access_token });
+  },
+  escolherContrato: async (id) => {
+    await SecureStore.setItemAsync(CHAVE_CONTRATO, String(id)); // RN-05: lembra o último contrato
+    set({ contratoId: id });
+  },
+  sair: async () => {
+    await SecureStore.deleteItemAsync(CHAVE_REFRESH);
+    set({ accessToken: null, nome: null, contratos: [], contratoId: null });
+  },
+  marcarPronto: () => set({ pronto: true }),
+}));
+
+export async function lerRefresh(): Promise<string | null> {
+  return SecureStore.getItemAsync(CHAVE_REFRESH);
+}
+
+/** ID estável do aparelho, usado para prender o refresh token a este celular. */
+export async function idAparelho(): Promise<string> {
+  const existente = await SecureStore.getItemAsync(CHAVE_APARELHO);
+  if (existente) return existente;
+  const novo = Crypto.randomUUID();
+  await SecureStore.setItemAsync(CHAVE_APARELHO, novo);
+  return novo;
+}
+
+export async function biometriaAtiva(): Promise<boolean> {
+  return (await SecureStore.getItemAsync(CHAVE_BIOMETRIA)) === '1';
+}
+
+export async function definirBiometria(ativa: boolean): Promise<void> {
+  await SecureStore.setItemAsync(CHAVE_BIOMETRIA, ativa ? '1' : '0');
+}

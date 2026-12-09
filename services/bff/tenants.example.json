@@ -1,0 +1,8 @@
+{
+  "vips-fibra": {
+    "nome_app": "Vip's Fibra Cliente",
+    "sgp_base_url": "https://SEU-SGP.sgp.net.br",
+    "sgp_app": "abby-assinante",
+    "sgp_token_env": "SGP_TOKEN_VIPS_FIBRA"
+  }
+}
