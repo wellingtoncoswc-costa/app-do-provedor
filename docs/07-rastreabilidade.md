@@ -4,7 +4,7 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 
 | RF | RN | UC | Objetivo | Testes |
 |---|---|---|---|---|
-| RF-001, RF-002 | RN-01, RN-02 | UC-01 | OB-04 | `test_sgp_client.py` (contatos no formato real) |
+| RF-001, RF-002 | RN-01, RN-02 | UC-01 | OB-04 | `test_sgp_client.py` (contatos no formato real), `test_abbychat_sender.py`, `test_smtp_sender.py`, `test_otp_wiring.py` |
 | RF-003 | RN-04 | UC-01 | OB-04 | — |
 | RF-004 | RN-05 | UC-02 | — | — |
 | RF-005, RF-006 | RN-03 | UC-01 | — | `test_RF005_situacao_do_contrato` |

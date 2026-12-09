@@ -69,7 +69,7 @@ flowchart TB
 | `PaymentPort` | **API do SGP** (gateway Efí integrado ao SGP) | Checkout avulso, cadastro de cartão por `payment_token`, recorrência, status. A tokenização Efí roda **no app**, nunca no BFF |
 | `CpePort` | **Abby ACS** (GenieACS) — ADR-0006 | ler Wi-Fi, setar SSID/senha, hosts, speedtest na CPE (TR-143), reboot, status da tarefa |
 | `ChatPort` | AbbyChat | criar/retomar conversa no canal app, mensagens, mídia, eventos (WebSocket/webhook) |
-| `OtpPort` | AbbyChat (WhatsApp) + SMS | enviar código |
+| `OtpPort` | AbbyChat (WhatsApp) + SMTP (e-mail) | enviar código |
 | `SignaturePort` | Assinatura eletrônica nativa do SGP | listar, detalhar (`url_assinatura`), baixar original/assinado, termo de aceite |
 | `MaintenancePort` | Módulo de Manutenção do SGP | listar/cadastrar/alterar manutenções; avisos por cliente |
 | `PushPort` | Expo Push | enviar notificação |

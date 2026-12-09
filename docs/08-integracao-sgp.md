@@ -20,7 +20,7 @@ Fonte: coleção Postman oficial do SGP (277 requisições, recebida em 2026-12-
 | RF | Função | Endpoint SGP | Situação |
 |---|---|---|---|
 | RF-001/002 | Localizar cliente e contatos para OTP | `URA › Cliente – Consultar` (`cpfcnpj`, `tipo_contato=whatsapp,celular,email`) | ✅ |
-| RF-002 | OTP por SMS (alternativa) | `URA › SMS - Enviar` (gateway SMS do SGP) | ✅ alternativa sem fornecedor extra |
+| RF-002 | OTP por WhatsApp e e-mail | AbbyChat (rota interna) e SMTP — **não** usa o SGP. O `URA › SMS - Enviar` foi descartado: os gateways de SMS do SGP da Vip's são `HTTP Genérico`, sem SMS real | ✅ ver ADR-0007 |
 | RF-004 | Contratos do documento + situação | `Central › Contrato - Listar` / `CRM › Consulta Contratos por CPFCNPJ` | ✅ |
 | RF-005/006 | Situação ativo/suspenso/cancelado | `contratoStatus` em Cliente – Consultar | ✅ mapear códigos no spike |
 | RF-010/011 | Faturas abertas e pagas (6 meses) | `Central › Fatura – Listar` (`status`, `offset`, `limit`) ou `URA › Fatura – Listar` (filtro `data_pagamento_inicio`) | ✅ |

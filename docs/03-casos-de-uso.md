@@ -14,7 +14,7 @@ Casos de uso principais da v1. Formato: ator, pré-condições, fluxo principal 
   5. O assinante digita o código; o sistema emite a sessão (access + refresh token).
   6. O sistema oferece ativar a biometria (RF-003).
   7. Se houver mais de um contrato, o assinante escolhe qual usar (UC-02); senão, vai para a home.
-- **FA-1**: WhatsApp indisponível → enviar por SMS/e-mail.
+- **FA-1**: WhatsApp indisponível → o assinante escolhe outro contato (e-mail). Não há fallback automático nem SMS (ADR-0007).
 - **FA-2**: Nenhum contato cadastrado → orientar o assinante a falar com o provedor (link para o WhatsApp do tenant).
 - **FE-1**: Código errado 5 vezes → bloqueio de 15 minutos (RN-01).
 - **FE-2**: Só contratos cancelados → mensagem do RF-005.
