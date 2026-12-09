@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     limite_ip_iniciar: int = 300
     limite_ip_enviar: int = 60
     limite_global_envios_hora: int = 500
+    # Chat do app (T6a, canal "app" do AbbyChat). Desligado por padrão; habilitado exige URL e as duas chaves.
+    chat_habilitado: bool = False
+    chat_abbychat_url: str | None = None  # http://telecomia_backend:8000 (rede abby-app-otp)
+    chat_abbychat_key: str | None = None  # BFF -> AbbyChat (X-App-Key)
+    chat_callback_key: str | None = None  # AbbyChat -> BFF (X-Chat-Key) no sinal de mensagem nova
+    chat_documentos_piloto: str = ""  # CPFs/CNPJs separados por vírgula; vazio = todos
     abbychat_otp_url: str | None = None
     abbychat_otp_key: str | None = None
     smtp_host: str | None = None

@@ -4,17 +4,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.adapters.abbychat.chat import AbbyChatChat
 from app.adapters.otp.abbychat_sender import AbbyChatOtpSender
 from app.adapters.otp.dev_sender import DevOtpSender
 from app.adapters.otp.roteador import RoteadorOtpSender
 from app.adapters.otp.smtp_sender import SmtpOtpSender
+from app.adapters.pubsub.memoria import MemoriaPubsub
+from app.adapters.pubsub.redis import RedisPubsub
 from app.adapters.sgp.client import SgpClient
 from app.adapters.store.memory import MemoryStore
 from app.adapters.store.redis_store import RedisStore
 from app.config import Settings, TenantConfig
+from app.ports.chat import ChatBackend
 from app.ports.erp import ErpPort
 from app.ports.otp import KeyValueStore, OtpSender
+from app.ports.pubsub import Pubsub
 from app.services.auth import AuthService
+from app.services.chat import ChatService, parse_piloto
 from app.services.faturas import FaturasService
 
 
@@ -54,8 +60,12 @@ class Container:
         ip_header: str | None = None,
         store: KeyValueStore | None = None,
         ambiente: str = "dev",
+        chat: ChatService | None = None,
+        chat_callback_key: str | None = None,
     ) -> None:
         self.tenants = tenants
+        self.chat = chat
+        self.chat_callback_key = chat_callback_key
         self.ambiente = ambiente
         self.ip_header = ip_header
         self.store = store
@@ -68,6 +78,8 @@ class Container:
         store: KeyValueStore | None = None,
         sender: OtpSender | None = None,
         erps: dict[str, ErpPort] | None = None,
+        chat_backend: ChatBackend | None = None,
+        pubsub: Pubsub | None = None,
     ) -> Container:
         if store is None:
             if settings.redis_url:
@@ -99,4 +111,20 @@ class Container:
                 ),
                 faturas=FaturasService(erp),
             )
-        return cls(servicos, settings.ip_header, store, settings.ambiente)
+        chat = None
+        if settings.chat_habilitado:
+            if not (settings.chat_abbychat_url and settings.chat_abbychat_key and settings.chat_callback_key):
+                raise RuntimeError(
+                    "Chat habilitado exige BFF_CHAT_ABBYCHAT_URL, BFF_CHAT_ABBYCHAT_KEY e BFF_CHAT_CALLBACK_KEY"
+                )
+            backend = chat_backend or AbbyChatChat(settings.chat_abbychat_url, settings.chat_abbychat_key)
+            ps = pubsub or (RedisPubsub(settings.redis_url) if settings.redis_url else MemoriaPubsub())
+            chat = ChatService(backend, store, ps, parse_piloto(settings.chat_documentos_piloto))
+        return cls(
+            servicos,
+            settings.ip_header,
+            store,
+            settings.ambiente,
+            chat,
+            settings.chat_callback_key if chat else None,
+        )
