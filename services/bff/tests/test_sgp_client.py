@@ -19,8 +19,8 @@ CONSULTA = {
             "contratoStatusDisplay": " Ativo ",
             "planointernet": "Fibra 500 Mega",
             "razaoSocial": "MARIA SOUZA",
-            "telefones": ["(73) 99999-1234"],
-            "emails": ["maria@exemplo.com"],
+            "telefones": [{"id": 1, "tipoContato": "celular", "contato": "(73) 99999-1234", "inscricoes": []}],
+            "emails": [{"id": 2, "tipoContato": "email", "contato": "maria@exemplo.com", "inscricoes": []}],
             "endereco_logradouro": "Rua A",
             "endereco_numero": 120,
             "endereco_cidade": "Itabela",
@@ -32,7 +32,7 @@ CONSULTA = {
             "contratoId": 1877,
             "contratoStatusDisplay": " Suspenso ",
             "planointernet": "300",
-            "telefones": ["(73) 99999-1234"],
+            "telefones": [{"id": 1, "tipoContato": "celular", "contato": "(73) 99999-1234", "inscricoes": []}],
         },
         {"contratoId": 900, "contratoStatusDisplay": "Cancelado", "planointernet": "x"},
     ],
@@ -123,3 +123,20 @@ async def test_erro_do_sgp_vira_erp_indisponivel(sgp: SgpClient) -> None:
     respx.post(f"{BASE}/api/central/titulos/").mock(return_value=httpx.Response(500))
     with pytest.raises(ErpIndisponivel):
         await sgp.listar_faturas(1)
+
+
+@respx.mock
+async def test_RF002_contato_sem_valor_e_ignorado(sgp: SgpClient) -> None:
+    corpo = {
+        "contratos": [
+            {
+                "contratoId": 1,
+                "contratoStatusDisplay": "Ativo",
+                "telefones": [{"id": 9, "contato": ""}, {"id": 8}],
+                "emails": [],
+            }
+        ]
+    }
+    respx.post(f"{BASE}/api/ura/consultacliente/").mock(return_value=httpx.Response(200, json=corpo))
+    cliente = await sgp.buscar_cliente("52998224725")
+    assert cliente is not None and cliente.contatos == ()
