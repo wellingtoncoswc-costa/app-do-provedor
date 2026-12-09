@@ -33,12 +33,10 @@ Ações com efeito no SGP de **produção** (não há homologação). Fazer com 
 Feito: Nginx + TLS (Let's Encrypt, vence em 09/03/2027), BFF e Redis no projeto `abby-assinante-prod`, OTP por e-mail (SMTP Titan, autenticação validada e e-mail de teste enviado), backup diário do Redis no cron (03:17, retenção de 7 dias). O resto do servidor não foi alterado (conferido por `docker ps`, portas e redes antes/depois).
 Falta:
 1. **Confirmar que o e-mail de teste chegou** e em qual pasta (caixa de entrada ou spam). Se cair em spam, conferir **SPF e DKIM** de `vipsfibra.com.br` no Titan.
-2. **WhatsApp (em andamento):** hoje só quem tem e-mail cadastrado consegue entrar; celular recebe `CANAL_NAO_SUPORTADO`. O BFF já está configurado (`BFF_ABBYCHAT_OTP_URL` e `BFF_ABBYCHAT_OTP_KEY` em `infra/prod.env`; rede dedicada `abby-app-otp` por `infra/docker-compose.otp-whatsapp.yml`). Falta, nesta ordem:
-   1. **Mesclar telecomia#106** (os 5 commits que só existem na branch implantada, `feat/transbordo-wa-web`, depois do PR #104). **Implantar o `main` antes disso desfaz correções que estão rodando em produção**, inclusive no frontend.
-   2. Aprovar o template de Autenticação no Meta/360dialog.
-   3. Pôr `APP_OTP_API_KEY` no `.env` do AbbyChat (mesmo valor de `BFF_ABBYCHAT_OTP_KEY`).
-   4. Mesclar telecomia#105 e implantar (`docker compose up -d backend` recria o backend; cria a rede `abby-app-otp`).
-   5. Subir o BFF com o override de rede, verificar (401 com chave errada) e fazer um envio real de teste com um número indicado.
+2. **WhatsApp (quase no ar):** AbbyChat implantado do `main` (com #105 e #106), rede `abby-app-otp` criada e o BFF ligado a ela. Verificado sem enviar mensagem: chave errada → 401, chave certa com número inválido → 422, e a rota **não** é alcançável pela internet. O modelo `otp_app_vips_fibra` (Autenticação, pt_BR, botão "Copiar código") está ativo no Meta. **Falta o primeiro envio real**, com um número de teste indicado pelo Wellington. Enquanto isso, celular recebe `OTP_INDISPONIVEL` ou `CANAL_NAO_SUPORTADO` conforme o caso.
+   - **Incidente da implantação (2026-12-09, ~12:33 a 12:36):** o `.env` do AbbyChat sumiu durante a troca de branch/`compose up`. O compose rodou sem ele, usou a senha **padrão** do Postgres e recriou o contêiner do Postgres (dados preservados no volume); o backend subiu sem conseguir autenticar no banco (`password authentication failed`) por cerca de 2 minutos. Corrigido restaurando o `.env` do backup feito minutos antes (`.env.bak-2026-12-09_1233`) e recriando **só o backend** (`--no-deps`). Depois: 0 erros de autenticação e `SELECT 1` ok. **A causa do sumiço do `.env` não foi identificada** (não foi o git: o arquivo não está versionado em nenhum commit, o `.gitignore` é idêntico e não há hooks).
+   - **Efeito colateral a lembrar:** nesse intervalo o backend rodou com `JWT_SECRET_KEY` vazio; tokens emitidos nele não valem mais (quem logou nesses 2 min precisa entrar de novo).
+   - **Antes do próximo deploy no AbbyChat:** (a) guardar uma cópia do `.env` **fora** da pasta do projeto e conferir que ele existe antes do `compose up`; (b) o contêiner do Postgres foi recriado com a senha padrão no ambiente (inofensivo, pois a senha vale só na primeira criação do volume), mas o próximo `docker compose up -d` completo vai recriá-lo de novo com a senha certa (alguns segundos de indisponibilidade); (c) o `.env.bak-2026-12-09_1233` ainda está na pasta do AbbyChat com todos os segredos (modo 600): mover para fora ou apagar quando não for mais necessário.
 3. `HEAD /saude` e `HEAD /pronto` devolvem 405: um monitor de disponibilidade por `HEAD` acharia o BFF fora do ar. Aceitar `HEAD` ou monitorar por `GET`.
 4. A URL do BFF em `apps/mobile/tenants/vips-fibra/tenant.json` precisa apontar para `https://api-app.vipsfibra.com.br` (T5).
 5. **Decisões:** usar Sentry (precisa de conta e DSN; desligado sem `BFF_SENTRY_DSN`); retenção dos logs do Nginx, que guardam o IP (LGPD).
@@ -58,7 +56,7 @@ Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 
 ## Fluxo de PRs (estado em 2026-12-09)
 - **app-do-provedor:** #3 mesclado. Abertos e **empilhados**, a mesclar nesta ordem: **#4** (base `main`) → **#5** → **#8** → **#9**, trocando a base de cada um para `main` ao mesclar o anterior. **#6** (este documento) e **#10** (T5) são independentes, com base `main`.
-- **telecomia (AbbyChat):** #105 e #106 mesclados, mas **ainda não implantados**.
+- **telecomia (AbbyChat):** #105 e #106 mesclados **e implantados** (ver T4, item 2).
 - ⚠️ **A pasta de deploy do BFF (`/home/vipsfibra/app-do-provedor`) precisa ficar numa branch que tenha `infra/`** (hoje `feat/t4-infra-producao`): o cron do backup chama `infra/backup-redis.sh`, que só existe nessa branch até o #9 ser mesclado. Trocar de branch aqui antes disso faz o backup das 03:17 falhar. Depois do #9 mesclado, voltar para `main`. Trabalho novo deve usar `git worktree` (ex.: `/home/vipsfibra/worktrees/`).
 
 ## Decisões em aberto
