@@ -1,0 +1,13 @@
+# Liga o BFF à rede dedicada do OTP por WhatsApp, criada pelo docker-compose do AbbyChat (abby-app-otp).
+# Só use DEPOIS que o AbbyChat foi implantado com essa rede; sem ela, o `up` falha avisando que a rede não existe.
+#   docker compose -p abby-assinante-prod -f infra/docker-compose.prod.yml -f infra/docker-compose.otp-whatsapp.yml --env-file ... up -d
+services:
+  bff:
+    networks:
+      - default
+      - abby-app-otp
+
+networks:
+  abby-app-otp:
+    external: true
+    name: abby-app-otp

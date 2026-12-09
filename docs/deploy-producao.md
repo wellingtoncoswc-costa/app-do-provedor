@@ -86,6 +86,17 @@ O Redis guarda **sessões e a lista de aparelhos** (as chaves contêm CPF/CNPJ).
 
 **Restaurar:** `docker compose -p abby-assinante-prod -f infra/docker-compose.prod.yml stop redis`, copiar o `.rdb` para `/data/dump.rdb` do volume (e remover `appendonlydir`), `start redis`.
 
+## Ligar o OTP por WhatsApp (depois do e-mail)
+
+O BFF chega à rota interna do AbbyChat por uma rede Docker **dedicada** (`abby-app-otp`, declarada no `docker-compose.yml` do AbbyChat, `internal: true`, só o backend dele e o BFF). A rota não é alcançável pela internet: o Nginx do AbbyChat não a encaminha. Ordem (cada passo só depois do anterior):
+
+1. **Template de Autenticação aprovado** no Meta/360dialog (texto em `docs/APP_OTP_TEMPLATE.md` do repositório do AbbyChat).
+2. **`APP_OTP_API_KEY` no `.env` do AbbyChat**, com o mesmo valor de `BFF_ABBYCHAT_OTP_KEY` do `infra/prod.env`. Copiar sem exibir: `grep '^BFF_ABBYCHAT_OTP_KEY=' infra/prod.env | cut -d= -f2-`.
+3. **Implantar o PR do AbbyChat.** ⚠️ O checkout de produção do AbbyChat pode estar à frente do `main` (commits que só existem na branch implantada). Implantar o `main` sem antes mesclar esses commits **desfaz** correções que estão rodando. Conferir com `git log origin/main..HEAD` no checkout do AbbyChat antes de trocar de branch. `docker compose up -d backend` recria o backend (interrupção curta) e cria a rede `abby-app-otp`.
+4. **Ligar o BFF à rede** (só agora; sem a rede, o `up` falha avisando):
+   `docker compose -p abby-assinante-prod -f infra/docker-compose.prod.yml -f infra/docker-compose.otp-whatsapp.yml up -d`
+5. **Verificar sem enviar mensagem:** pelo contêiner do BFF, a rota deve responder `401` com chave errada (e `404` se a chave do AbbyChat estiver vazia). Só então um envio real de teste, com o número indicado pelo Wellington.
+
 ## Operação
 
 | Tarefa | Comando |
