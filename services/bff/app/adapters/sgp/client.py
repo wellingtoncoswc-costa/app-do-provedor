@@ -1,0 +1,170 @@
+"""Adaptador do SGP (TSMX). Ver docs/08-integracao-sgp.md.
+
+Regras de segurança (RN-09):
+- `token` + `app` dão acesso à base inteira: ficam só aqui, vindos do ambiente.
+- O SGP devolve campos sensíveis em texto puro (senha da central, senha PPPoE, senhas do Wi-Fi).
+  O mapeamento só lê campos permitidos; respostas brutas nunca são registradas em log.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+import httpx
+
+from app.domain.documento import formatar_documento
+from app.domain.models import (
+    Cliente,
+    CobrancaPix,
+    Contato,
+    Contrato,
+    Fatura,
+    SituacaoContrato,
+    SituacaoFatura,
+    StatusConexao,
+    TipoContato,
+)
+from app.ports.erp import ErpIndisponivel
+
+log = logging.getLogger(__name__)
+
+CAMPOS_SENSIVEIS = frozenset(
+    {
+        "contratoCentralSenha",
+        "servico_senha",
+        "servico_wifi_password",
+        "servico_wifi_password_5",
+        "pppoe_password",
+    }
+)
+
+
+def _situacao_contrato(display: str | None) -> SituacaoContrato:
+    texto = (display or "").strip().lower()
+    if texto.startswith("ativo") or texto.startswith("reduzido"):
+        return SituacaoContrato.ATIVO
+    if texto.startswith("suspenso") or texto.startswith("bloqueado"):
+        return SituacaoContrato.SUSPENSO
+    if texto.startswith("cancelado") or texto.startswith("inativo"):
+        return SituacaoContrato.CANCELADO
+    return SituacaoContrato.OUTRO
+
+
+def _data(valor: str | None) -> date | None:
+    if not valor:
+        return None
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(valor[:10], fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _sem_sensiveis(item: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in item.items() if k not in CAMPOS_SENSIVEIS}
+
+
+class SgpClient:
+    def __init__(self, base_url: str, app: str, token: str, http: httpx.AsyncClient | None = None) -> None:
+        self._base = base_url.rstrip("/")
+        self._auth = {"app": app, "token": token}
+        self._http = http or httpx.AsyncClient(timeout=15.0)
+
+    async def _post(self, caminho: str, dados: dict[str, Any]) -> Any:
+        try:
+            resp = await self._http.post(f"{self._base}{caminho}", data={**self._auth, **dados})
+        except httpx.HTTPError as exc:
+            raise ErpIndisponivel(f"SGP inacessível em {caminho}") from exc
+        if resp.status_code >= 400:
+            log.warning("SGP respondeu %s em %s", resp.status_code, caminho)
+            raise ErpIndisponivel(f"SGP respondeu {resp.status_code} em {caminho}")
+        try:
+            return resp.json()
+        except ValueError as exc:
+            raise ErpIndisponivel(f"Resposta inválida do SGP em {caminho}") from exc
+
+    async def buscar_cliente(self, documento: str) -> Cliente | None:
+        corpo = await self._post(
+            "/api/ura/consultacliente/",
+            {"cpfcnpj": formatar_documento(documento), "tipo_contato": "whatsapp,celular,email"},
+        )
+        itens = [_sem_sensiveis(c) for c in (corpo or {}).get("contratos") or []]
+        if not itens:
+            return None
+        contratos: list[Contrato] = []
+        contatos: dict[tuple[TipoContato, str], Contato] = {}
+        for c in itens:
+            endereco = ", ".join(
+                str(p)
+                for p in (
+                    c.get("endereco_logradouro"),
+                    c.get("endereco_numero"),
+                    c.get("endereco_bairro"),
+                    c.get("endereco_cidade"),
+                )
+                if p
+            )
+            contratos.append(
+                Contrato(
+                    id=int(c["contratoId"]),
+                    situacao=_situacao_contrato(c.get("contratoStatusDisplay")),
+                    plano=str(c.get("planointernet") or "").strip(),
+                    endereco=endereco or None,
+                )
+            )
+            for tel in c.get("telefones") or []:
+                contatos.setdefault((TipoContato.CELULAR, tel), Contato(TipoContato.CELULAR, tel))
+            for email in c.get("emails") or []:
+                contatos.setdefault((TipoContato.EMAIL, email), Contato(TipoContato.EMAIL, email))
+        return Cliente(
+            documento=documento,
+            nome=str(itens[0].get("razaoSocial") or "").strip(),
+            contratos=tuple(contratos),
+            contatos=tuple(contatos.values()),
+        )
+
+    async def listar_faturas(self, contrato_id: int) -> list[Fatura]:
+        corpo = await self._post("/api/central/titulos/", {"contrato": contrato_id, "limit": 250})
+        faturas = []
+        for f in (corpo or {}).get("faturas") or []:
+            statusid = int(f.get("statusid") or 0)
+            situacao = {1: SituacaoFatura.ABERTA, 2: SituacaoFatura.PAGA}.get(statusid, SituacaoFatura.CANCELADA)
+            vencimento = _data(f.get("vencimento"))
+            if vencimento is None:
+                continue
+            link = f.get("link")
+            faturas.append(
+                Fatura(
+                    id=int(f["id"]),
+                    situacao=situacao,
+                    valor=Decimal(str(f.get("valor") or 0)),
+                    valor_atualizado=Decimal(str(f.get("valorcorrigido") or f.get("valor") or 0)),
+                    vencimento=vencimento,
+                    pago_em=_data(f.get("data_pagamento")),
+                    linha_digitavel=f.get("linhadigitavel") or None,
+                    pdf_url=f"{self._base}{link}" if link and link.startswith("/") else link,
+                )
+            )
+        return faturas
+
+    async def gerar_pix(self, contrato_id: int, fatura_id: int) -> CobrancaPix:
+        # Formato da resposta a confirmar no spike (docs/08 §4, item 1).
+        corpo = await self._post(f"/api/central/pagamento/pix/{fatura_id}", {"contrato": contrato_id})
+        dados = corpo if isinstance(corpo, dict) else {}
+        codigo = dados.get("codigopix") or dados.get("pix") or dados.get("copiaecola") or dados.get("emv")
+        if not codigo:
+            raise ErpIndisponivel("SGP não devolveu o código Pix")
+        return CobrancaPix(
+            fatura_id=fatura_id,
+            copia_e_cola=str(codigo),
+            qrcode_imagem=dados.get("qrcode") or dados.get("imagem"),
+        )
+
+    async def status_conexao(self, contrato_id: int) -> StatusConexao:
+        corpo = await self._post("/api/central/verificaacesso/", {"contrato": contrato_id})
+        mensagem = str((corpo or {}).get("msg") or "")
+        return StatusConexao(online="online" in mensagem.lower(), mensagem=mensagem)

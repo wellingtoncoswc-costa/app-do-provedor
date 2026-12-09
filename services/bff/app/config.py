@@ -1,0 +1,50 @@
+"""Configuração do BFF. Segredos vêm só de variáveis de ambiente, nunca de arquivos versionados."""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="BFF_", env_file=".env", extra="ignore")
+
+    ambiente: str = "dev"
+    jwt_secret: str = Field(min_length=32)
+    tenants_file: Path = Path("tenants.json")
+    redis_url: str | None = None
+    access_ttl_segundos: int = 15 * 60
+    refresh_ttl_segundos: int = 90 * 24 * 3600
+
+
+@dataclass(frozen=True)
+class TenantConfig:
+    id: str
+    nome_app: str
+    sgp_base_url: str
+    sgp_app: str
+    sgp_token: str
+
+
+def carregar_tenants(caminho: Path) -> dict[str, TenantConfig]:
+    """Lê o arquivo de tenants. O token do SGP de cada tenant vem da variável indicada em `sgp_token_env`."""
+    bruto = json.loads(caminho.read_text(encoding="utf-8"))
+    tenants: dict[str, TenantConfig] = {}
+    for tid, cfg in bruto.items():
+        var = cfg["sgp_token_env"]
+        token = os.environ.get(var)
+        if not token:
+            raise RuntimeError(f"Variável de ambiente {var} (token SGP do tenant {tid}) não definida")
+        tenants[tid] = TenantConfig(
+            id=tid,
+            nome_app=cfg["nome_app"],
+            sgp_base_url=cfg["sgp_base_url"],
+            sgp_app=cfg["sgp_app"],
+            sgp_token=token,
+        )
+    return tenants

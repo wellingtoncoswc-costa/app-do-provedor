@@ -1,0 +1,38 @@
+/** Contrato da API do BFF (services/bff/app/api/schemas.py). */
+
+export type ContatoOpcao = { id: number; tipo: 'whatsapp' | 'celular' | 'email'; mascarado: string };
+export type IniciarSaida = { desafio: string; contatos: ContatoOpcao[] };
+
+export type Tokens = { access_token: string; refresh_token: string; expira_em: number };
+
+export type Contrato = {
+  id: number;
+  situacao: 'ativo' | 'suspenso' | 'cancelado' | 'outro';
+  plano: string;
+  endereco: string | null;
+};
+
+export type SessaoSaida = Tokens & { nome: string; contratos: Contrato[] };
+
+export type Fatura = {
+  id: number;
+  situacao: 'aberta' | 'paga' | 'cancelada';
+  valor: string;
+  valor_atualizado: string;
+  vencimento: string;
+  pago_em: string | null;
+  linha_digitavel: string | null;
+  pdf_url: string | null;
+};
+
+export type Pix = { fatura_id: number; copia_e_cola: string; qrcode_imagem: string | null };
+export type Conexao = { online: boolean; mensagem: string };
+
+export class ErroApi extends Error {
+  constructor(
+    public status: number,
+    public codigo: string,
+  ) {
+    super(`${status} ${codigo}`);
+  }
+}

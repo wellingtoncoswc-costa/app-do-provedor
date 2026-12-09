@@ -1,0 +1,21 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": { "TENANT": "vips-fibra", "APP_ENV": "development" }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": { "TENANT": "vips-fibra", "APP_ENV": "production" }
+    },
+    "vips-fibra-production": {
+      "autoIncrement": true,
+      "env": { "TENANT": "vips-fibra", "APP_ENV": "production" }
+    }
+  },
+  "submit": {
+    "vips-fibra-production": {}
+  }
+}
