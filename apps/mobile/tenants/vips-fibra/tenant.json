@@ -7,7 +7,7 @@
   "corFundoIcone": "#062A55",
   "apiUrl": {
     "development": "http://localhost:8000",
-    "production": "https://[URL-DO-BFF]"
+    "production": "https://api-app.vipsfibra.com.br"
   },
   "contatoWhatsApp": "[WHATSAPP-DA-VIPS]"
 }

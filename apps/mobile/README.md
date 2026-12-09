@@ -12,6 +12,45 @@ TENANT=vips-fibra npx expo start      # BFF local em http://localhost:8000 (serv
 
 Biometria e SecureStore exigem um *development build* (`npx eas-cli@latest build --profile development`), não o Expo Go.
 
+## Builds (EAS)
+
+Os perfis estão em `eas.json`. O tenant é escolhido por `TENANT` (padrão `vips-fibra`) e a URL do BFF vem de `tenants/<id>/tenant.json`.
+
+| Perfil | Para quê | BFF |
+|---|---|---|
+| `development` | Development client (hot reload) | `localhost:8000`, ou o que `API_URL` indicar |
+| `preview` | APK/IPA de teste, instalado direto no celular | **BFF de produção** (`https://api-app.vipsfibra.com.br`) |
+| `vips-fibra-production` | Build das lojas | **BFF de produção**; `API_URL` é ignorada |
+
+**Primeira vez** (feito por quem é dono da conta Expo da Vip's Fibra):
+
+```bash
+npx eas-cli@latest login
+cd apps/mobile && npx eas-cli@latest init     # cria o projeto no EAS e mostra o projectId
+# copie o projectId para tenants/vips-fibra/tenant.json, no campo "easProjectId" (o eas init não grava em app.config.ts dinâmico)
+```
+
+**Android de teste** (APK instalável direto, não exige conta Google):
+
+```bash
+npx eas-cli@latest build --platform android --profile preview
+```
+
+O EAS devolve um link/QR para baixar o APK. No celular, permita instalar de fonte desconhecida.
+
+**iOS de teste** exige conta **Apple Developer paga** (distribuição interna ad hoc, com o UDID de cada aparelho) e os certificados que o EAS gera para você.
+
+### Cuidados
+
+- Não há ambiente de homologação: o build `preview` e o de produção falam com o **BFF de produção e o SGP de produção**. Teste com **o seu próprio CPF e contrato**, nunca com o de um cliente. Gerar Pix cria uma cobrança real.
+- Em desenvolvimento, `localhost` não funciona num celular real. Aponte para o IP do computador (ou um túnel) **sem rebuild**: `API_URL=http://192.168.0.10:8000 npx expo start` (o development client lê a configuração do servidor do Expo).
+- `API_URL` só vale fora de produção, de propósito: um build de loja não pode ter a URL trocada por variável de ambiente (há teste para isso em `src/tenant.test.ts`).
+- O login por **e-mail** já funciona em produção; por **celular/WhatsApp** só depois que o AbbyChat for implantado com a rota de OTP (ver `docs/pendencias.md`).
+
+### Contas das lojas (responsabilidade do Wellington)
+
+Apple Developer Program (exige **D-U-N-S** da empresa) e Google Play Console, em nome da Vip's Fibra. Sem elas não há publicação nas lojas nem build iOS de teste. Também são necessários antes da publicação: política de privacidade pública e os textos/capturas das lojas.
+
 ## Qualidade
 
 ```bash
