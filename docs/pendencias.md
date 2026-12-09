@@ -22,11 +22,12 @@ Ações com efeito no SGP de **produção** (não há homologação). Fazer com 
 6. SMTP: só STARTTLS (porta 587). SSL direto (465) não é suportado; se o provedor exigir, ampliar o `SmtpOtpSender`.
 7. A rota interna do AbbyChat não deve ficar exposta publicamente sem restrição de IP.
 
-## T3 — aparelhos e login (PR empilhado sobre o #5)
-1. **Design da tela de aparelhos conectados à conta (RF-008).** Não existe: a tela 12 do design ("Dispositivos conectados") é do RF-044 (Wi-Fi). Depois do design: tela no app e o app enviar `nome_dispositivo` no login (o BFF já aceita).
-2. **Limite por IP atrás de CGNAT.** Se a Vip's usa CGNAT, vários assinantes compartilham o IP e 20 `iniciar` a cada 15 min pode ser pouco. Os valores são constantes em `app/services/auth.py`; ajustar com dados reais.
-3. **`BFF_IP_HEADER` no Nginx (T4):** configurar o Nginx para sobrescrever `X-Real-IP` com o IP real e definir `BFF_IP_HEADER=X-Real-IP`. Sem isso, o limite vale por IP do proxy.
-4. Captcha invisível: só se houver abuso depois da resposta neutra e do limite por IP.
+## T3 — aparelhos e login (PR #8)
+1. **Testar a tela de aparelhos num celular.** O app só foi validado por `typecheck`, `lint`, `jest` e bundle do Android; ninguém viu a tela rodando. Conferir o fluxo (listar, remover outro, sair do atual) e o visual contra a tela 15 do design.
+2. **Ajustar os limites com dados reais.** A Vip's usa CGNAT, então os limites por IP são altos (300 `iniciar`, 60 `enviar-codigo` por 15 min) e o que protege é o **teto global de 500 envios de OTP por hora** por tenant. São palpites: confirmar o volume real de logins. Se o teto for atingido, **ninguém** pede código até a janela virar. Variáveis: `BFF_LIMITE_IP_INICIAR`, `BFF_LIMITE_IP_ENVIAR`, `BFF_LIMITE_GLOBAL_ENVIOS_HORA`.
+3. **`BFF_IP_HEADER` no Nginx (T4):** o Nginx deve sobrescrever `X-Real-IP` com o IP real e o BFF usar `BFF_IP_HEADER=X-Real-IP`. Sem isso o limite vale por IP do proxy.
+4. Captcha invisível: só se houver abuso depois da resposta neutra e dos limites.
+5. A tela de aparelhos reaproveita o padrão visual da tela 12 (a tela 15 só tem a linha de entrada); se o design quiser outra aparência, ajustar.
 
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
