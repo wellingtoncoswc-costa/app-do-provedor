@@ -8,11 +8,12 @@ from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager
 from typing import Any
 
-from app.ports.chat import ChatBackend
+from app.ports.chat import ArquivoBaixado, ChatBackend
 from app.ports.otp import KeyValueStore
 from app.ports.pubsub import Pubsub
 
 MAX_MENSAGENS = 15
+MAX_ANEXOS = 10  # por minuto e por documento (o AbbyChat ainda aplica a cota diária)
 JANELA_MENSAGENS = 60
 
 
@@ -61,6 +62,19 @@ class ChatService:
     async def historico(self, documento: str, apos: int, limite: int) -> list[dict[str, Any]]:
         self._exigir(documento)
         return await self._backend.historico(documento, apos, limite)
+
+    async def anexar(
+        self, tenant: str, documento: str, legenda: str | None, client_msg_id: str, nome: str, dados: bytes, mime: str
+    ) -> None:
+        self._exigir(documento)
+        chave = f"chat:anx:{tenant}:{hashlib.sha256(documento.encode()).hexdigest()[:32]}"
+        if await self._store.incr(chave, JANELA_MENSAGENS) > MAX_ANEXOS:
+            raise LimiteMensagens()
+        await self._backend.enviar_anexo(documento, legenda, client_msg_id, nome, dados, mime)
+
+    async def baixar_anexo(self, documento: str, mensagem_id: int, indice: int) -> ArquivoBaixado:
+        self._exigir(documento)
+        return await self._backend.baixar_anexo(documento, mensagem_id, indice)
 
     async def sinalizar(self, tenant: str, documento: str) -> None:
         await self._pubsub.publicar(canal(tenant, documento), "nova")
