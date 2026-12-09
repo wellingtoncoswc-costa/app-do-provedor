@@ -13,8 +13,6 @@ from app.observabilidade import RegistroDeAcesso, configurar_logs, iniciar_sentr
 
 
 def criar_app(container: Container | None = None) -> FastAPI:
-    app = FastAPI(title="Abby Assinante BFF", version="0.1.0")
-    app.add_middleware(RegistroDeAcesso)
     if container is None:
         settings = Settings()
         configurar_logs(settings.log_nivel)
@@ -25,6 +23,16 @@ def criar_app(container: Container | None = None) -> FastAPI:
                 settings.tenants_file, {**{k: v for k, v in dotenv_values(".env").items() if v}, **os.environ}
             ),
         )
+    # Fora de dev o esquema da API não fica público (/docs, /redoc, /openapi.json).
+    docs = None if container.ambiente != "dev" else "/docs"
+    app = FastAPI(
+        title="Abby Assinante BFF",
+        version="0.1.0",
+        docs_url=docs,
+        redoc_url=None if docs is None else "/redoc",
+        openapi_url=None if docs is None else "/openapi.json",
+    )
+    app.add_middleware(RegistroDeAcesso)
     app.state.container = container
     app.include_router(router)
 

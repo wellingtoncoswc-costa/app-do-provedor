@@ -49,9 +49,14 @@ class TenantServices:
 
 class Container:
     def __init__(
-        self, tenants: dict[str, TenantServices], ip_header: str | None = None, store: KeyValueStore | None = None
+        self,
+        tenants: dict[str, TenantServices],
+        ip_header: str | None = None,
+        store: KeyValueStore | None = None,
+        ambiente: str = "dev",
     ) -> None:
         self.tenants = tenants
+        self.ambiente = ambiente
         self.ip_header = ip_header
         self.store = store
 
@@ -94,4 +99,4 @@ class Container:
                 ),
                 faturas=FaturasService(erp),
             )
-        return cls(servicos, settings.ip_header, store)
+        return cls(servicos, settings.ip_header, store, settings.ambiente)

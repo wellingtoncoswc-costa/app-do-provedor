@@ -159,3 +159,22 @@ def test_limpar_evento_remove_o_que_pode_ser_pessoal() -> None:
     for proibido in ("52998224725", "123456", "Bearer", "X-App-Key", "1.2.3.4", "x=1", '"vars"'):
         assert proibido not in texto
     assert limpo["request"]["method"] == "POST" and limpo["exception"]["values"][0]["type"] == "KeyError"
+
+
+@pytest.mark.parametrize("caminho", ["/docs", "/redoc", "/openapi.json"])
+async def test_documentacao_da_api_fica_fechada_fora_de_dev(caminho: str) -> None:
+    c = Container.montar(
+        _settings(ambiente="prod", redis_url="redis://x"),
+        TENANTS,
+        store=MemoryStore(),
+        sender=DevOtpSender(),
+        erps={"vips-fibra": FakeErp()},
+    )
+    transport = httpx.ASGITransport(app=criar_app(c))
+    async with httpx.AsyncClient(transport=transport, base_url="http://bff") as cl:
+        assert (await cl.get(caminho)).status_code == 404
+
+
+async def test_documentacao_da_api_aberta_em_dev() -> None:
+    async with _cliente() as c:
+        assert (await c.get("/openapi.json")).status_code == 200
