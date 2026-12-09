@@ -93,6 +93,18 @@ def _h(valor: str) -> str:
     return hashlib.sha256(valor.encode()).hexdigest()
 
 
+_DOMINIOS_FALSOS = ("gmail.com", "hotmail.com", "outlook.com", "yahoo.com.br")
+
+
+def _contatos_falsos(segredo: str, doc: str) -> list[Contato]:
+    """RN-02: contatos plausíveis e estáveis (derivados do documento) para CPF sem cadastro."""
+    d = hmac.new(segredo.encode(), f"fantasma:{doc}".encode(), hashlib.sha256).digest()
+    contatos = [Contato(TipoContato.CELULAR, "".join(str(b % 10) for b in d[1:12]))]
+    if d[0] % 2:
+        contatos.append(Contato(TipoContato.EMAIL, f"{chr(97 + d[12] % 26)}{d[13]:02x}@{_DOMINIOS_FALSOS[d[14] % 4]}"))
+    return contatos
+
+
 def _nome_aparelho(nome: str) -> str:
     return " ".join(nome.split())[:NOME_APARELHO_MAX] or "Aparelho"
 
@@ -124,11 +136,12 @@ class AuthService:
     async def iniciar(self, documento: str) -> tuple[str, list[ContatoOpcao]]:
         doc = normalizar_documento(documento)
         cliente = await self._erp.buscar_cliente(doc)
-        contatos: list[Contato] = list(cliente.contatos) if cliente else []
+        fantasma = cliente is None  # RN-02: não revela quem é cliente; o envio e a verificação fingem
+        contatos = _contatos_falsos(self._secret, doc) if cliente is None else list(cliente.contatos)
         desafio = secrets.token_urlsafe(24)
         await self._store.set(
             self._k("desafio", desafio),
-            json.dumps({"doc": doc, "contatos": [[c.tipo.value, c.valor] for c in contatos]}),
+            json.dumps({"doc": doc, "contatos": [[c.tipo.value, c.valor] for c in contatos], "fantasma": fantasma}),
             DESAFIO_TTL,
         )
         opcoes = [ContatoOpcao(i, c.tipo.value, c.mascarado()) for i, c in enumerate(contatos)]
@@ -154,6 +167,11 @@ class AuthService:
             raise LimiteEnvios()
         tipo, valor = contatos[contato_id]
         codigo = f"{secrets.randbelow(1_000_000):06d}"
+        if dados.get("fantasma"):
+            # Nada é enviado; o "código" guardado nunca coincide com um de 6 dígitos, mas as tentativas contam.
+            await self._store.set(self._k("otp", desafio), _h(desafio + secrets.token_hex(16)), OTP_TTL)
+            await self._store.delete(self._k("tentativas", desafio))
+            return
         await self._store.set(self._k("otp", desafio), _h(desafio + codigo), OTP_TTL)
         await self._store.delete(self._k("tentativas", desafio))
         await self._sender.enviar(Contato(TipoContato(tipo), valor), codigo, self.nome_app)
