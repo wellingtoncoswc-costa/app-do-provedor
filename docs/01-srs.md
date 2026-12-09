@@ -26,7 +26,7 @@ Definir os requisitos do app Abby Assinante (Android/iOS) e do seu backend (BFF)
 | ID | Requisito | Prior. | RN |
 |---|---|---|---|
 | RF-001 | O app deve permitir login informando CPF ou CNPJ válido. | M | RN-01, RN-02 |
-| RF-002 | O app deve exigir a confirmação de identidade por código de uso único (OTP) enviado a um contato cadastrado no SGP (WhatsApp via AbbyChat; SMS ou e-mail como alternativa). | M | RN-01 |
+| RF-002 | O app deve exigir a confirmação de identidade por código de uso único (OTP) enviado a um contato cadastrado no SGP (WhatsApp via AbbyChat ou e-mail via SMTP; não há SMS, ver ADR-0007). | M | RN-01 |
 | RF-003 | O app deve permitir habilitar desbloqueio por biometria (Face ID / Touch ID / digital) após o primeiro login. | M | RN-04 |
 | RF-004 | Quando o documento tiver mais de um contrato, o app deve permitir escolher o contrato ativo e trocar de contrato sem novo login. | M | RN-05 |
 | RF-005 | O app deve bloquear o acesso de documentos que só têm contratos cancelados e exibir mensagem com o canal de contato. | M | RN-03 |
