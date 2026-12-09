@@ -117,9 +117,11 @@ class SgpClient:
                 )
             )
             for tel in c.get("telefones") or []:
-                contatos.setdefault((TipoContato.CELULAR, tel), Contato(TipoContato.CELULAR, tel))
+                if valor := (tel.get("contato") or "").strip():
+                    contatos.setdefault((TipoContato.CELULAR, valor), Contato(TipoContato.CELULAR, valor))
             for email in c.get("emails") or []:
-                contatos.setdefault((TipoContato.EMAIL, email), Contato(TipoContato.EMAIL, email))
+                if valor := (email.get("contato") or "").strip():
+                    contatos.setdefault((TipoContato.EMAIL, valor), Contato(TipoContato.EMAIL, valor))
         return Cliente(
             documento=documento,
             nome=str(itens[0].get("razaoSocial") or "").strip(),

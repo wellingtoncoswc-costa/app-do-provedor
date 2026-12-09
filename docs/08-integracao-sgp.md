@@ -49,12 +49,17 @@ Fonte: coleção Postman oficial do SGP (277 requisições, recebida em 2026-12-
 ## 4. Itens para o spike (Sprint 0)
 
 1. Formato de resposta de `Fatura – Gerar PIX` (copia-e-cola, QR em imagem ou só texto).
-2. Códigos de `contratoStatus` e `statusid` (ativo, suspenso, reduzido, cancelado).
+2. Códigos de `contratoStatus` e `statusid` (ativo, suspenso, reduzido, cancelado). **Parcial (2026-12-09):** observados `contratoStatus=1` / `"Ativo"` (contratos) e, nas faturas, `statusid=1` / `"Gerado"` (aberta) e `statusid=2` / `"Pago"`. Suspenso, reduzido, cancelado e fatura cancelada seguem como hipótese; confirmar com contratos/faturas nesses estados.
 3. Teste de `Cartão - Cadastrar` só com `payment_token`, com o gateway da Vips.
 4. Como as faturas pagas por Pix aparecem no `Fatura – Listar` e com que atraso (define o intervalo do polling).
 5. API do Abby ACS para o BFF (Wi-Fi, hosts, TR-143 na XC220-G3, reboot).
 6. Segmentação do push de massiva: a manutenção é por POP/OLT/PON/CTO, mas o push é por contrato. É preciso mapear contrato → ONU → PON/CTO (`FTTH › Listar ONUs vinculadas a CTO`, `Listar ONU por OLT`) e guardar em cache no BFF, atualizado diariamente.
 7. Limites de requisição (*rate limit*) da API do SGP; a coleção não informa.
+
+**Formato real confirmado (2026-12-09):**
+- `URA › Cliente – Consultar`: `telefones` e `emails` são listas de objetos `{id, tipoContato, contato, inscricoes}`; o valor está em `contato`.
+- `Central › Fatura – Listar` devolve `{paginacao: {offset, limit, parcial, total}, faturas: [...]}`; as chaves lidas pelo adaptador (`id`, `statusid`, `valor`, `valorcorrigido`, `vencimento`, `data_pagamento`, `linhadigitavel`, `link`) existem.
+- Itens 1, 3, 4 e 7 ficam abertos: exigem ações com efeito no SGP de produção (Pix, cartão, pagamento, carga) e dependem de decisão do Wellington.
 
 ## 5. Funções extras que a API oferece (fora do escopo atual)
 
