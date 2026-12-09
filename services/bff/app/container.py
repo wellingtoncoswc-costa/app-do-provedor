@@ -48,9 +48,17 @@ class TenantServices:
 
 
 class Container:
-    def __init__(self, tenants: dict[str, TenantServices], ip_header: str | None = None) -> None:
+    def __init__(
+        self,
+        tenants: dict[str, TenantServices],
+        ip_header: str | None = None,
+        store: KeyValueStore | None = None,
+        ambiente: str = "dev",
+    ) -> None:
         self.tenants = tenants
+        self.ambiente = ambiente
         self.ip_header = ip_header
+        self.store = store
 
     @classmethod
     def montar(
@@ -62,7 +70,12 @@ class Container:
         erps: dict[str, ErpPort] | None = None,
     ) -> Container:
         if store is None:
-            store = RedisStore(settings.redis_url) if settings.redis_url else MemoryStore()
+            if settings.redis_url:
+                store = RedisStore(settings.redis_url)
+            elif settings.ambiente != "dev":
+                raise RuntimeError("Fora de dev é obrigatório configurar o Redis (BFF_REDIS_URL)")
+            else:
+                store = MemoryStore()
         if sender is None:
             sender = criar_otp_sender(settings)
         servicos: dict[str, TenantServices] = {}
@@ -86,4 +99,4 @@ class Container:
                 ),
                 faturas=FaturasService(erp),
             )
-        return cls(servicos, settings.ip_header)
+        return cls(servicos, settings.ip_header, store, settings.ambiente)
