@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(min_length=32)
     tenants_file: Path = Path("tenants.json")
     redis_url: str | None = None
+    # Header com o IP real do cliente, definido pelo proxy (ex.: X-Real-IP do Nginx). Vazio = IP da conexão.
+    # ponytail: só configure atrás de um proxy que SOBRESCREVE o header; senão o cliente forja o IP.
+    ip_header: str | None = None
     abbychat_otp_url: str | None = None
     abbychat_otp_key: str | None = None
     smtp_host: str | None = None

@@ -30,11 +30,15 @@ MAX_ENVIOS = 3
 MAX_APARELHOS = 5  # RN-06
 NOME_APARELHO_MAX = 60
 JANELA_ENVIOS = 15 * 60
+LIMITE_IP_INICIAR = 20
+LIMITE_IP_ENVIAR = 10
+JANELA_IP = 15 * 60
 
 
 class AuthErro(Exception):
     codigo = "ERRO_AUTENTICACAO"
     status = 400
+    retry_after: int | None = None
 
 
 class DesafioInvalido(AuthErro):
@@ -54,6 +58,12 @@ class Bloqueado(AuthErro):
 class LimiteEnvios(AuthErro):
     codigo = "LIMITE_DE_ENVIOS"
     status = 429
+
+
+class LimiteTentativas(AuthErro):
+    codigo = "LIMITE_DE_TENTATIVAS"
+    status = 429
+    retry_after = JANELA_IP
 
 
 class SemContratoAcessivel(AuthErro):
@@ -132,6 +142,11 @@ class AuthService:
 
     def _k(self, *partes: str) -> str:
         return ":".join(("auth", self.tenant_id, *partes))
+
+    async def limitar_ip(self, escopo: str, ip: str, maximo: int) -> None:
+        """Conta uma tentativa do IP (guardado só como hash) e recusa passando de `maximo` por janela."""
+        if await self._store.incr(self._k("ip", escopo, _h(ip)), JANELA_IP) > maximo:
+            raise LimiteTentativas()
 
     async def iniciar(self, documento: str) -> tuple[str, list[ContatoOpcao]]:
         doc = normalizar_documento(documento)
