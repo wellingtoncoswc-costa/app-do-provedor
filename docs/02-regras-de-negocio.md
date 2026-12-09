@@ -34,7 +34,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | ID | Regra |
 |---|---|
 | RN-20 | As notas fiscais são as NFCom emitidas pelo SGP. O app exibe todas as notas do contrato dos últimos 12 meses. **[confirmar período]** |
-| RN-21 | Os documentos contratuais são gerados pelo SGP a partir dos modelos dele. O app não altera o conteúdo. |
+| RN-21 | Os documentos contratuais são gerados pelo SGP a partir dos modelos dele. O app não altera o conteúdo. Contrato, termo de adesão, fidelidade e comodato vêm de `Contrato - PDF`; **termos aditivos vêm das assinaturas eletrônicas do SGP** (pendentes para assinar ou finalizados com o PDF assinado). |
 | RN-22 | Um termo pendente de assinatura não bloqueia o uso do app, mas fica em destaque na home até ser assinado ou expirar. |
 | RN-23 | A assinatura eletrônica usa o **módulo nativo do SGP**: o app lista as assinaturas (`Assinaturas - Listar`), abre a `url_assinatura` num navegador dentro do app e, quando a situação for "Finalizado", exibe o PDF assinado. As evidências da assinatura ficam no SGP. O BFF registra só o complemento (data/hora em que foi aberta no app, ID do aparelho, versão do app). Termos de aceite simples usam `Termo de Aceite › Exibir/Aceitar`. |
 

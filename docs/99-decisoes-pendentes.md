@@ -4,11 +4,7 @@ O escopo só fecha quando os itens **bloqueantes** estiverem resolvidos.
 
 ## Em aberto
 
-| ID | Decisão | Por que importa | Recomendação da Abby | Bloqueia |
-|---|---|---|---|---|
-| P-14 | Termos aditivos no SGP | `Contrato - PDF` não tem um tipo "aditivo". | Confirmar se os aditivos saem como assinatura eletrônica do SGP (tipo do documento). | Não |
-| P-10 | Modelo comercial Abby × Vips | Custos: anuidade Apple, D-U-N-S, SMS de OTP, servidor. | Definir no contrato de licença quem paga cada custo. | Não |
-| P-17 | Incluir declaração anual de quitação e extrato de tráfego? | A API já oferece; a declaração é obrigação legal (Lei 12.007/2009). | Incluir na v1 como C (Could). | Não |
+Nenhuma decisão de escopo em aberto (2026-12-09). Itens técnicos a validar estão em [08 §4](08-integracao-sgp.md) (Sprint 0).
 
 ## Resolvidas
 
@@ -27,5 +23,8 @@ O escopo só fecha quando os itens **bloqueantes** estiverem resolvidos.
 | P-09 | Nome nas lojas | **Vip's Fibra Cliente** |
 | P-11 | Permissões do painel | As do próprio AbbyChat (RN-81) |
 | P-12 | *Allowlist* do agente de IA | Só alterar SSID, alterar senha e listar dispositivos conectados (RN-49) |
+| P-10 | Custos (Apple, D-U-N-S, SMS, servidor) | Por conta da **Vips Fibra** |
+| P-14 | Termos aditivos | Saem como **assinatura eletrônica do SGP** (RN-21) |
+| P-17 | Declaração de quitação e extrato de tráfego | **Fora** da v1 |
 | P-16 | Gateway de cartão | **Efí**: `payment_token` gerado no aparelho (biblioteca `payment-token-efi`), recorrente, enviado ao SGP — validar no spike que o SGP aceita o cadastro só com o token (RN-16) |
 | — | Painel de gestão | Dentro do AbbyChat, perfis Admin e Supervisor (ADR-0005) |

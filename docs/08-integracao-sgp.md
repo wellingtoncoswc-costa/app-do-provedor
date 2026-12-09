@@ -31,7 +31,7 @@ Fonte: coleção Postman oficial do SGP (277 requisições, recebida em 2026-12-
 | RF-016 | Cartão avulso | `Fatura - Pagar via Cartão Checkout` (página do gateway) **ou** `Pagar via Cartão de Crédito` (**exige número e CVV**) | ⚠️ ver §3 |
 | RF-017/018 | Cartão salvo e recorrência | `Gateway Cartão - Listar`, `Cartão de Crédito - Cadastrar` (**exige número e CVV**; `payment_token` opcional), `Cobrança Recorrente - Cadastrar/Delete`, `Cartão - Delete` | ⚠️ ver §3 |
 | RF-020 | NFCom PDF/XML | `NFCom - Listar`, `NFCom - Baixar` (`formato=pdf|xml`); modelos 21/22 em `Nota Fiscal – Listar` | ✅ |
-| RF-021 | Contrato e termos | `Centralapp › Contrato - PDF /{tipo}`: `termoadesao`, `contrato`, `contratofidelidade`, `cancelamento`, `termocomodato`, `termoaceite_web` | ✅ — **termo aditivo não aparece como tipo (P-14)** |
+| RF-021 | Contrato e termos | `Centralapp › Contrato - PDF /{tipo}`: `termoadesao`, `contrato`, `contratofidelidade`, `cancelamento`, `termocomodato`, `termoaceite_web` | ✅ — termos aditivos vêm das assinaturas eletrônicas (RN-21) |
 | RF-022/023 | Assinatura eletrônica | **Nativa do SGP**: `Assinaturas - Listar`, `Assinatura - Detalhe` (situação, `url_assinatura`, PDF original e assinado) + `Termo de Aceite › Exibir/Aceitar` | ✅ resolve P-04 |
 | RF-030 | Status da conexão | `Central › Serviço Internet – Verificar disponibilidade` (`status`, `msg`: "Serviço Online/Offline") | ✅ |
 | RF-032 | Teste na CPE | Não usado — via Abby ACS (ADR-0006) | — |

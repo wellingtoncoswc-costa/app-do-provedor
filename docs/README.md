@@ -8,7 +8,7 @@ App mobile (Android/iOS) white-label da **Abby Systems** para assinantes de prov
 | Fornecedor | Abby Systems |
 | Primeiro tenant | Vips Fibra (~4.000 assinantes) — app nas lojas: **Vip's Fibra Cliente** |
 | Responsável pelo escopo (lado provedor) | Wellington Costa de Souza — Gerente |
-| Status do documento | Rascunho v0.2 — decisões bloqueantes resolvidas; pendências menores em 99 |
+| Status do documento | v1.0 — escopo fechado em 2026-12-09; validações técnicas no Sprint 0 |
 | Data | 2026-12-09 |
 
 ## Índice

@@ -52,6 +52,7 @@ Os assinantes da Vips Fibra dependem do WhatsApp e do atendimento humano para ta
 
 | Item | Motivo |
 |---|---|
+| Declaração anual de quitação e extrato de tráfego | Decisão do provedor (P-17); a API do SGP já oferece |
 | Desbloqueio em confiança | Decisão do provedor (resposta 11) |
 | Upgrade/mudança de plano | Decisão do provedor (resposta 31) |
 | Indicação de amigos e vendas a não clientes | Decisão do provedor (resposta 32) |
@@ -78,7 +79,7 @@ Os assinantes da Vips Fibra dependem do WhatsApp e do atendimento humano para ta
 
 | ID | Risco | Prob. | Impacto | Mitigação |
 |---|---|---|---|---|
-| R-01 | Rejeição na App Store por 4.2.6 | Alta | Alto | Publicar na conta do tenant (ADR-0004) |
+| R-01 | Rejeição na App Store por 4.2.6 | Baixa | Alto | Publicar na conta do tenant (ADR-0004); custos das contas por conta da Vips |
 | R-02 | API do SGP não cobre algum dado (ex.: documentos, status) | Média | Alto | Spike técnico de integração antes do desenvolvimento (Sprint 0) |
 | R-03 | 50% das CPEs fora do ACS → Wi-Fi indisponível para metade da base | Certa | Médio | Fluxo de solicitação via AbbyChat + plano de migração das CPEs para o ACS |
 | R-04 | XC220-G3 não suportar diagnóstico TR-143 (teste na CPE) | Média | Médio | Validar em bancada; degradar para teste só no celular |
