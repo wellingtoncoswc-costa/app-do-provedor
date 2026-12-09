@@ -54,7 +54,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | ID | Regra |
 |---|---|
 | RN-40 | A configuração exibida é sempre lida da CPE no momento em que a tela abre, com cache de no máximo 5 minutos. |
-| RN-41 | O formulário do app edita os SSIDs conforme a CPE já está configurada (único ou separado). Configurações além de SSID e senha, como trocar o modo único ↔ separado, são feitas pelo **agente de IA de Wi-Fi** (RN-49). |
+| RN-41 | O formulário do app edita os SSIDs conforme a CPE já está configurada (único ou separado). O modo da rede (único ↔ separado) **não** é alterado pelo app nem pelo agente de IA; isso fica com o suporte técnico. |
 | RN-42 | SSID: de 1 a 32 caracteres, sem caracteres de controle. Senha: de 8 a 63 caracteres; o app recusa senhas da lista de senhas comuns e senhas iguais ao SSID. |
 | RN-43 | A segurança fica no mínimo em WPA2-PSK (AES). Se a CPE permitir, usar WPA2/WPA3 misto. Redes abertas não são permitidas. |
 | RN-44 | A alteração vai para a fila do ACS. Status: *aplicada* (confirmada pela CPE), *pendente* (CPE offline, aplica no próximo inform, expira em 24 h) ou *falhou*. |
@@ -62,7 +62,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | RN-46 | CPE fora do ACS: a solicitação abre um atendimento no AbbyChat com a categoria "Alteração de Wi-Fi". A nova senha **não** vai no chat; o técnico ou atendente combina a troca por um canal seguro ou presencialmente. |
 | RN-47 | Auditoria do Wi-Fi: quem alterou, contrato, CPE (serial), campos alterados, valor anterior do SSID, data/hora, origem (app/atendente) e resultado. A **senha nunca entra no log** (registra-se só "senha alterada"). |
 | RN-48 | No máximo 5 alterações de Wi-Fi por contrato a cada 24 h, somando o formulário e o agente de IA. |
-| RN-49 | **Agente de IA de Wi-Fi** (no chat do app, via AbbyChat): (a) só atua em CPE no ACS e com contrato ativo ou suspenso; (b) usa as mesmas ferramentas e validações do BFF (RN-42 a RN-48), sem acesso direto ao ACS; (c) antes de aplicar qualquer mudança, mostra um resumo e exige a confirmação explícita do assinante ("Confirmar" no app); (d) **a senha nova nunca é digitada no chat** — o agente abre um formulário seguro do app (deep link), e o histórico da conversa registra só "senha alterada"; (e) a lista de operações permitidas é fixa (*allowlist*): SSID, senha, modo único/separado, canal, largura de banda, rede de visitantes e reinício da CPE; o resto vai para um atendente humano; (f) a auditoria registra a origem "agente IA" e o ID da conversa. |
+| RN-49 | **Agente de IA de Wi-Fi** (no chat do app, via AbbyChat): (a) só atua em CPE no ACS e com contrato ativo ou suspenso; (b) usa as mesmas ferramentas e validações do BFF (RN-42 a RN-48), sem acesso direto ao ACS; (c) antes de aplicar qualquer mudança, mostra um resumo e exige a confirmação explícita do assinante ("Confirmar" no app); (d) **a senha nova nunca é digitada no chat** — o agente abre um formulário seguro do app (deep link), e o histórico da conversa registra só "senha alterada"; (e) a lista de operações permitidas é fixa (*allowlist*): **alterar SSID, alterar senha e listar dispositivos conectados**; qualquer outro pedido vai para um atendente humano; (f) a auditoria registra a origem "agente IA" e o ID da conversa. |
 
 ## Atendimento (RN-50 a RN-59)
 
@@ -95,7 +95,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | ID | Regra |
 |---|---|
 | RN-80 | A gestão do app é feita dentro do AbbyChat pelos perfis **Admin** e **Supervisor** já existentes. O app não tem painel próprio. |
-| RN-81 | Permissões propostas **[PENDENTE P-11]**: **Admin** → tudo, incluindo configuração do tenant, feature flags, textos legais, notificações em massa e revogação de sessões de assinantes. **Supervisor** → avisos de manutenção/massiva, consultas (auditoria Wi-Fi, testes, assinaturas, sessões), métricas e notificação individual. Atendente comum → só vê o contexto do assinante na conversa (RN-52) e o histórico de testes e de Wi-Fi. |
+| RN-81 | As permissões do módulo "App do Assinante" **seguem o modelo de permissões do AbbyChat** (perfis Admin e Supervisor e as permissões que o AbbyChat já atribui a eles). O BFF não mantém uma matriz própria: recebe o perfil e as permissões do usuário do AbbyChat e revalida cada ação. Novas ações do módulo são cadastradas como permissões no AbbyChat. |
 | RN-82 | Toda ação feita no painel fica registrada (usuário do AbbyChat, ação, alvo, data/hora). |
 | RN-83 | Notificação em massa exige uma prévia com o número de destinatários e uma confirmação; no máximo 1 envio em massa de marketing por semana por tenant. |
 | RN-84 | Marca, ícone e nome do app são definidos na compilação (RN-70) e não podem ser alterados pelo painel. |

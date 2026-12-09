@@ -78,8 +78,8 @@ flowchart TB
 
 | API | Consumidor | Autenticação |
 |---|---|---|
-| `/admin/*` | Módulo "App do Assinante" no AbbyChat | Token de serviço do AbbyChat + usuário e perfil (Admin/Supervisor) propagados em JWT assinado; o BFF revalida o perfil por endpoint |
-| `/agent-tools/*` (`wifi.get`, `wifi.propose`, `wifi.apply`, `cpe.hosts`, `speedtest.history`) | Agente de IA do AbbyChat | Token de serviço + ID da conversa + contrato da sessão do assinante; `wifi.apply` só com uma confirmação válida do assinante |
+| `/admin/*` | Módulo "App do Assinante" no AbbyChat | Token de serviço do AbbyChat + usuário, perfil e permissões do AbbyChat propagados em JWT assinado; o BFF revalida a permissão por endpoint (RN-81) |
+| `/agent-tools/*` (`wifi.get`, `wifi.propose`, `wifi.apply` — só SSID e senha —, `cpe.hosts`, `speedtest.history`) | Agente de IA do AbbyChat | Token de serviço + ID da conversa + contrato da sessão do assinante; `wifi.apply` só com uma confirmação válida do assinante |
 | Webhooks `/chat/events` | AbbyChat → BFF (mensagens para o app) | HMAC |
 
 Com as portas, um tenant que use outro ERP (IXC, MK, Hubsoft) só precisa de um novo adaptador. É isso que torna o white-label viável.

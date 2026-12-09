@@ -7,10 +7,7 @@ O escopo só fecha quando os itens **bloqueantes** estiverem resolvidos.
 | ID | Decisão | Por que importa | Recomendação da Abby | Bloqueia |
 |---|---|---|---|---|
 | P-14 | Termos aditivos no SGP | `Contrato - PDF` não tem um tipo "aditivo". | Confirmar se os aditivos saem como assinatura eletrônica do SGP (tipo do documento). | Não |
-| P-09 | Nome do app da Vips nas lojas | Necessário para as contas e a publicação. | "Vips Fibra"; "Abby Assinante" como nome interno do produto. | Não |
 | P-10 | Modelo comercial Abby × Vips | Custos: anuidade Apple, D-U-N-S, SMS de OTP, servidor. | Definir no contrato de licença quem paga cada custo. | Não |
-| P-11 | Matriz de permissões Admin × Supervisor | Proposta na RN-81. | Aprovar ou ajustar a RN-81. | Não |
-| P-12 | Agente de IA: a *allowlist* de operações está certa? | Cada operação a mais aumenta o risco de derrubar o Wi-Fi do cliente. | v1: SSID, senha, modo único/separado, canal, largura de banda, rede de visitantes, reinício (RN-49). | Não |
 | P-17 | Incluir declaração anual de quitação e extrato de tráfego? | A API já oferece; a declaração é obrigação legal (Lei 12.007/2009). | Incluir na v1 como C (Could). | Não |
 
 ## Resolvidas
@@ -27,5 +24,8 @@ O escopo só fecha quando os itens **bloqueantes** estiverem resolvidos.
 | P-08 | Avisos de massiva | Módulo de Manutenção do SGP, escopo até CTO (RN-62) |
 | P-13 | Central App do SGP | Já opera no modo só CPF/CNPJ, sem senha — compatível com o login OTP |
 | P-15 | Gerência das CPEs | **Abby ACS (GenieACS)**; endpoints de CPE do SGP não são usados (ADR-0006) |
+| P-09 | Nome nas lojas | **Vip's Fibra Cliente** |
+| P-11 | Permissões do painel | As do próprio AbbyChat (RN-81) |
+| P-12 | *Allowlist* do agente de IA | Só alterar SSID, alterar senha e listar dispositivos conectados (RN-49) |
 | P-16 | Gateway de cartão | **Efí**: `payment_token` gerado no aparelho (biblioteca `payment-token-efi`), recorrente, enviado ao SGP — validar no spike que o SGP aceita o cadastro só com o token (RN-16) |
 | — | Painel de gestão | Dentro do AbbyChat, perfis Admin e Supervisor (ADR-0005) |

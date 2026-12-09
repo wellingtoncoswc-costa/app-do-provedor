@@ -17,7 +17,7 @@
 | DoS | Disparo de OTP em massa (custo de SMS) | Rate limit + captcha invisível depois de N tentativas |
 | Elevation | Acesso a dados de outro tenant | `tenant_id` no token + RLS (RF-071) |
 | Elevation | Injeção de prompt faz o agente de IA alterar a CPE de outro contrato ou fora da *allowlist* | O contrato vem da sessão, não do texto; o BFF valida tudo; `wifi.apply` exige a confirmação do assinante (RN-49) |
-| Elevation | Supervisor executa ação de Admin | Perfil revalidado no BFF por endpoint (RN-81) |
+| Elevation | Supervisor executa ação de Admin | Permissão do AbbyChat revalidada no BFF por endpoint (RN-81) |
 
 ## 3. Pagamentos
 - Cartão e recorrência via **API do SGP**. O objetivo é o escopo PCI reduzido (SAQ A): tokenização no SDK/página do gateway, e a Abby não guarda PAN nem CVV.

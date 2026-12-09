@@ -79,7 +79,7 @@ Definir os requisitos do app Abby Assinante (Android/iOS) e do seu backend (BFF)
 | RF-044 | O app deve listar os dispositivos conectados (nome, MAC parcialmente mascarado, banda, sinal quando disponível). | S | RN-45 |
 | RF-045 | Para CPEs fora do ACS, o app deve oferecer "Solicitar alteração", que abre um atendimento no AbbyChat com o pedido estruturado, **sem trafegar a nova senha em texto no chat**. | M | RN-46 |
 | RF-046 | Toda alteração de Wi-Fi deve gerar um registro de auditoria consultável pelo atendente. | M | RN-47 |
-| RF-047 | O chat do app deve oferecer um agente de IA capaz de configurar o Wi-Fi da CPE (operações da *allowlist*), com confirmação explícita do assinante antes de aplicar. | S | RN-49 |
+| RF-047 | O chat do app deve oferecer um agente de IA capaz de alterar SSID e senha do Wi-Fi e listar os dispositivos conectados (*allowlist*, RN-49), com confirmação explícita do assinante antes de aplicar. | S | RN-49 |
 | RF-048 | Quando a operação exigir uma senha nova, o agente deve abrir no app um formulário seguro em vez de pedir a senha no chat. | M | RN-49 |
 
 ### 2.6 Atendimento (CHAT)
