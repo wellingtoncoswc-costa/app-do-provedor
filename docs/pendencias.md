@@ -29,11 +29,21 @@ Ações com efeito no SGP de **produção** (não há homologação). Fazer com 
 4. Captcha invisível: só se houver abuso depois da resposta neutra e dos limites.
 5. A tela de aparelhos reaproveita o padrão visual da tela 12 (a tela 15 só tem a linha de entrada); se o design quiser outra aparência, ajustar.
 
+## T4 — infra de produção do BFF (PR empilhado sobre o #8)
+Nada foi aplicado no servidor. Falta, nesta ordem (detalhes em `docs/deploy-producao.md`):
+1. **Wellington:** criar `infra/prod.env` com um `BFF_JWT_SECRET` **novo** (não reutilizar o de desenvolvimento) e definir pelo menos um canal de OTP; sem isso o BFF de produção recusa subir.
+2. **Wellington (sudo):** Nginx só na porta 80, `certbot certonly --nginx -d api-app.vipsfibra.com.br`, depois o Nginx definitivo (`nginx -t` antes do reload).
+3. **Claude, com confirmação:** `docker compose -p abby-assinante-prod ... up -d --build`, verificação e comparação do `docker ps`/portas antes e depois.
+4. **Backup:** agendar `infra/backup-redis.sh` no cron e testar a restauração.
+5. **Decisões:** usar Sentry (precisa de conta e DSN; fica desligado sem `BFF_SENTRY_DSN`); retenção dos logs do Nginx, que guardam o IP (LGPD).
+6. A URL do BFF em `apps/mobile/tenants/vips-fibra/tenant.json` precisa apontar para `https://api-app.vipsfibra.com.br` (T5).
+7. Limitações: o `nginx -t` foi validado só com configuração temporária (sintaxe), a imagem foi só construída (nunca executada) e o compose foi só validado.
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 
 ## Fluxo de PRs
-- PR #3 (docs do ambiente), #4 (T1 parte A), #5 (T2) e o da T3 estão abertos e **empilhados** (cada um depende do anterior). Mesclar na ordem #3, #4, #5, T3, trocando a base de cada um para `main` ao mesclar o anterior.
+- PR #3 (docs do ambiente), #4 (T1 parte A), #5 (T2), #8 (T3) e o da T4 estão abertos e **empilhados** (cada um depende do anterior). Mesclar na ordem #3, #4, #5, #8, T4, trocando a base de cada um para `main` ao mesclar o anterior.
 - Enquanto o #3 não for mesclado, o `.gitignore` do `credenciais.md` só existe nele.
 
 ## Decisões em aberto
