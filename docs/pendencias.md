@@ -79,6 +79,15 @@ No `main`; falta implantar. Falta:
 4. Refresh tokens criados antes deste PR não têm o índice e só expiram sozinhos (até 90 dias). Em produção não havia assinantes reais.
 5. A tela nunca foi vista num celular. A confirmação é só um diálogo (sem novo OTP).
 
+## T10 — documentos (PR do BFF; o app vem depois)
+Levantamento no SGP real em 2026-12-10 (ADR-0013, `docs/08`). Decisões do Wellington: assinatura adiada, só PDF, termos convertidos em texto, sem cancelamento.
+1. **Assinatura eletrônica (RF-022/023) adiada:** `Assinaturas` exige login e senha do serviço do cliente. Perguntar à TSMX/Abby se há variante com token+app.
+2. **XML (RF-020):** a Vip's emite nota modelo 21 (sem XML). Só muda se passar a emitir NFCom.
+3. **`status` da nota:** só se viu o `2`. Confirmar o significado de cada código (hoje só se esconde a nota com `data_cancela` preenchida; o SGP manda o texto `"None"` quando não cancelada).
+4. **Período de 12 meses (RN-20):** confirmar.
+5. **O BFF novo precisa ser implantado** (`up -d --build --no-deps bff` com o override de rede, guardando a imagem `:anterior`); sem Nginx nem AbbyChat.
+6. Um assinante cujo modelo de comodato/adesão não esteja cadastrado vê "documento indisponível" (404 `DOCUMENTO_INDISPONIVEL`): a tela do app precisa tratar.
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 

@@ -4,11 +4,16 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from app.domain.documentos import DocumentoBaixado, NotaFiscal
 from app.domain.models import Cliente, CobrancaPix, Fatura, StatusConexao
 
 
 class ErpIndisponivel(RuntimeError):
     """O ERP não respondeu ou respondeu algo inesperado."""
+
+
+class DocumentoIndisponivel(RuntimeError):
+    """O documento não existe, não está cadastrado ou veio fora da regra (nunca carrega URL nem número)."""
 
 
 class ErpPort(Protocol):
@@ -19,3 +24,9 @@ class ErpPort(Protocol):
     async def gerar_pix(self, contrato_id: int, fatura_id: int) -> CobrancaPix: ...
 
     async def status_conexao(self, contrato_id: int) -> StatusConexao: ...
+
+    async def listar_notas(self, contrato_id: int) -> list[NotaFiscal]: ...
+
+    async def baixar_nota(self, contrato_id: int, nota_id: str) -> bytes: ...
+
+    async def documento_contrato(self, contrato_id: int, tipo: str) -> DocumentoBaixado: ...

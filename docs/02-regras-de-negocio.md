@@ -33,10 +33,10 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 
 | ID | Regra |
 |---|---|
-| RN-20 | As notas fiscais são as NFCom emitidas pelo SGP. O app exibe todas as notas do contrato dos últimos 12 meses. **[confirmar período]** |
-| RN-21 | Os documentos contratuais são gerados pelo SGP a partir dos modelos dele. O app não altera o conteúdo. Contrato, termo de adesão, fidelidade e comodato vêm de `Contrato - PDF`; **termos aditivos vêm das assinaturas eletrônicas do SGP** (pendentes para assinar ou finalizados com o PDF assinado). |
+| RN-20 | As notas fiscais exibidas são as **notas modelo 21** emitidas pelo SGP (a Vip's não emite NFCom, então **não há XML**: só PDF). O app exibe as notas do contrato dos últimos 12 meses, sem as canceladas. **[confirmar período]** |
+| RN-21 | Os documentos contratuais são gerados pelo SGP a partir dos modelos dele, e o app não altera o conteúdo. O app expõe uma **lista fechada**: contrato, termo de adesão e termo de comodato (`URA › Contrato – Imprimir`). O termo de adesão chega como HTML e é **convertido em texto** no BFF. O termo de cancelamento, de fidelidade, de privacidade e o aceite web **não são expostos**. Termos aditivos dependem das assinaturas eletrônicas (RN-23), **adiadas**. |
 | RN-22 | Um termo pendente de assinatura não bloqueia o uso do app, mas fica em destaque na home até ser assinado ou expirar. |
-| RN-23 | A assinatura eletrônica usa o **módulo nativo do SGP**: o app lista as assinaturas (`Assinaturas - Listar`), abre a `url_assinatura` num navegador dentro do app e, quando a situação for "Finalizado", exibe o PDF assinado. As evidências da assinatura ficam no SGP. O BFF registra só o complemento (data/hora em que foi aberta no app, ID do aparelho, versão do app). Termos de aceite simples usam `Termo de Aceite › Exibir/Aceitar`. |
+| RN-23 | **[adiado: a API de assinaturas exige a senha do cliente, ver docs/08]** A assinatura eletrônica usa o **módulo nativo do SGP**: o app lista as assinaturas (`Assinaturas - Listar`), abre a `url_assinatura` num navegador dentro do app e, quando a situação for "Finalizado", exibe o PDF assinado. As evidências da assinatura ficam no SGP. O BFF registra só o complemento (data/hora em que foi aberta no app, ID do aparelho, versão do app). Termos de aceite simples usam `Termo de Aceite › Exibir/Aceitar`. |
 
 ## Conexão e teste de velocidade (RN-30 a RN-39)
 

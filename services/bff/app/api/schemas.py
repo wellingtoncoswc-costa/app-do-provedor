@@ -75,6 +75,25 @@ class FaturaSaida(BaseModel):
     pdf_url: str | None
 
 
+class NotaSaida(BaseModel):
+    id: str
+    numero: int
+    serie: str
+    emissao: date
+    valor: Decimal
+
+
+class DocumentoContratoSaida(BaseModel):
+    tipo: str
+    titulo: str
+    formato: str
+
+
+class DocumentosSaida(BaseModel):
+    notas: list[NotaSaida]
+    contrato: list[DocumentoContratoSaida]
+
+
 class PixSaida(BaseModel):
     fatura_id: int
     copia_e_cola: str

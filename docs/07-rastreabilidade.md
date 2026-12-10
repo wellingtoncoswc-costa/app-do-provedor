@@ -13,8 +13,8 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 | RF-012, RF-013 | — | UC-05 | OB-01 | — |
 | RF-014, RF-015 | RN-12, RN-13 | UC-03 | OB-02 | — |
 | RF-016 a RF-018 | RN-14 a RN-17 | UC-04 | OB-02, OB-03 | — |
-| RF-020, RF-021 | RN-20, RN-21 | UC-05 | OB-01 | — |
-| RF-022, RF-023 | RN-22, RN-23 | UC-06 | — | — |
+| RF-020, RF-021 | RN-20, RN-21 | UC-05 | OB-01 | `test_documentos_api`, `test_sgp_documentos`, `test_documentos_dominio` (RF-020 só PDF; ver ADR-0013) |
+| RF-022, RF-023 | RN-22, RN-23 | UC-06 | — | **adiado** (a API de assinaturas exige a senha do cliente) |
 | RF-030 | RN-30 | — | OB-01 | — |
 | RF-031 a RF-034 | RN-32 a RN-35 | UC-07 | OB-01 | — |
 | RF-040 a RF-044, RF-046 | RN-40 a RN-45, RN-47, RN-48 | UC-08 | OB-01 | — |
