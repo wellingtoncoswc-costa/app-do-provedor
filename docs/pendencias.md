@@ -88,6 +88,12 @@ Levantamento no SGP real em 2026-12-10 (ADR-0013, `docs/08`). Decisões do Welli
 5. **O BFF novo precisa ser implantado** (`up -d --build --no-deps bff` com o override de rede, guardando a imagem `:anterior`); sem Nginx nem AbbyChat.
 6. Um assinante cujo modelo de comodato/adesão não esteja cadastrado vê "documento indisponível" (404 `DOCUMENTO_INDISPONIVEL`): a tela do app precisa tratar.
 
+## T12 — gestão de assinantes no painel (recorte 1; PR do BFF, depois AbbyChat)
+Plano em `docs/superpowers/plans/2026-12-10-t12-gestao-de-assinantes.md` (local). Cobre RF-080, RF-083 (aparelhos), RF-084 e RF-087.
+1. **Nada implantado.** Falta o backend e a tela do AbbyChat (partes B e C do plano) e as chaves (`BFF_ADMIN_KEY`/`APP_ADMIN_KEY`, mesmo valor).
+2. **Fora do recorte:** avisos e notificações (RF-081/082, dependem do push T11), auditoria de Wi-Fi (T7), histórico de velocidade (T8), termos (assinatura adiada), métricas (RF-085, quase sem dado) e flags/textos (RF-086, a config do tenant é arquivo).
+3. **Confiança:** o BFF confia no AbbyChat para a identidade do usuário (revalida o perfil de cada ação, mas um AbbyChat comprometido poderia forjá-lo).
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 

@@ -95,7 +95,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | ID | Regra |
 |---|---|
 | RN-80 | A gestão do app é feita dentro do AbbyChat pelos perfis **Admin** e **Supervisor** já existentes. O app não tem painel próprio. |
-| RN-81 | As permissões do módulo "App do Assinante" **seguem o modelo de permissões do AbbyChat** (perfis Admin e Supervisor e as permissões que o AbbyChat já atribui a eles). O BFF não mantém uma matriz própria: recebe o perfil e as permissões do usuário do AbbyChat e revalida cada ação. Novas ações do módulo são cadastradas como permissões no AbbyChat. |
+| RN-81 | As permissões do módulo "App do Assinante" **seguem o modelo do AbbyChat**, que hoje é por `role` do usuário (`admin`, `supervisor`, `agent`, `developer`) com checagens nas rotas; **não existe registro de permissões**. Ver os dados do assinante: `admin` e `supervisor`. Revogar aparelhos: só `admin`. O AbbyChat trata `developer` como `admin` e envia usuário e perfil ao BFF, que **revalida** a regra de cada ação (e confia no AbbyChat como um todo: a identidade vem de lá). |
 | RN-82 | Toda ação feita no painel fica registrada (usuário do AbbyChat, ação, alvo, data/hora). |
 | RN-83 | Notificação em massa exige uma prévia com o número de destinatários e uma confirmação; no máximo 1 envio em massa de marketing por semana por tenant. |
 | RN-84 | Marca, ícone e nome do app são definidos na compilação (RN-70) e não podem ser alterados pelo painel. |
