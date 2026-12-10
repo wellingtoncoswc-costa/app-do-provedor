@@ -12,10 +12,13 @@ import logging
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
+from app.adapters.sgp.html_texto import html_para_texto
 from app.domain.documento import formatar_documento
+from app.domain.documentos import FORMATOS, TIPOS_CONTRATO, DocumentoBaixado, NotaFiscal, id_da_nota, nota_do_id
 from app.domain.models import (
     Cliente,
     CobrancaPix,
@@ -27,7 +30,7 @@ from app.domain.models import (
     StatusConexao,
     TipoContato,
 )
-from app.ports.erp import ErpIndisponivel
+from app.ports.erp import DocumentoIndisponivel, ErpIndisponivel
 
 log = logging.getLogger(__name__)
 
@@ -40,6 +43,33 @@ CAMPOS_SENSIVEIS = frozenset(
         "pppoe_password",
     }
 )
+
+
+MAX_DOCUMENTO = 10 * 1024 * 1024  # PDF de nota ou de contrato
+TIMEOUT_DOCUMENTO = 45.0  # o SGP gera o PDF do contrato na hora
+PREFIXO_NOTA = "/spublic/notafiscal/"
+MIN_TEXTO = 20  # abaixo disso é a página vazia (`window.print()`) de um modelo não cadastrado
+
+
+def _link_da_nota_permitido(link: object, base: str) -> bool:
+    """Anti-SSRF: o link vem do SGP, mas só o mesmo host/esquema e o caminho público das notas são aceitos."""
+    if not isinstance(link, str):
+        return False
+    u, b = urlsplit(link), urlsplit(base)
+    return (
+        u.scheme == b.scheme
+        and u.netloc == b.netloc
+        and "@" not in u.netloc
+        and u.path.startswith(PREFIXO_NOTA)
+        and ".." not in u.path
+        and "%" not in u.path
+        and "\\" not in u.path
+    )
+
+
+def _cancelada(valor: object) -> bool:
+    """O SGP devolve o TEXTO "None" quando a nota não foi cancelada."""
+    return str(valor or "").strip().lower() not in ("", "none", "null")
 
 
 def _situacao_contrato(display: str | None) -> SituacaoContrato:
@@ -170,3 +200,81 @@ class SgpClient:
         corpo = await self._post("/api/central/verificaacesso/", {"contrato": contrato_id})
         mensagem = str((corpo or {}).get("msg") or "")
         return StatusConexao(online="online" in mensagem.lower(), mensagem=mensagem)
+
+    async def _notas_brutas(self, contrato_id: int) -> list[dict[str, Any]]:
+        corpo = await self._post("/api/central/notafiscal/list/", {"contrato": contrato_id})
+        return [n for n in corpo if isinstance(n, dict)] if isinstance(corpo, list) else []
+
+    async def listar_notas(self, contrato_id: int) -> list[NotaFiscal]:
+        notas = []
+        for n in await self._notas_brutas(contrato_id):
+            emissao = _data(n.get("data_emissao"))
+            try:
+                numero = int(n["numero"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if emissao is None:
+                continue
+            serie = str(n.get("serie") or "").strip()
+            notas.append(
+                NotaFiscal(
+                    id=id_da_nota(serie, numero),
+                    numero=numero,
+                    serie=serie,
+                    emissao=emissao,
+                    valor=Decimal(str(n.get("valortotal") or 0)),
+                    cancelada=_cancelada(n.get("data_cancela")),
+                )
+            )
+        return notas
+
+    async def _baixar(self, metodo: str, url: str, dados: dict[str, Any] | None = None) -> tuple[int, bytes]:
+        """Baixa com teto de bytes, sem seguir redirecionamentos. Estourar o teto vira `DocumentoIndisponivel`."""
+        buf = bytearray()
+        try:
+            async with self._http.stream(
+                metodo, url, data=dados, follow_redirects=False, timeout=TIMEOUT_DOCUMENTO
+            ) as resp:
+                async for pedaco in resp.aiter_bytes():
+                    buf += pedaco
+                    if len(buf) > MAX_DOCUMENTO:
+                        raise DocumentoIndisponivel("documento maior que o limite")
+                return resp.status_code, bytes(buf)
+        except httpx.HTTPError as exc:
+            raise ErpIndisponivel("SGP inacessível ao baixar documento") from exc
+
+    async def baixar_nota(self, contrato_id: int, nota_id: str) -> bytes:
+        chave = nota_do_id(nota_id)
+        if chave is None:
+            raise DocumentoIndisponivel("identificador de nota inválido")
+        serie, numero = chave
+        link = None
+        for n in await self._notas_brutas(contrato_id):
+            if str(n.get("serie") or "").strip() == serie and str(n.get("numero")) == str(numero):
+                link = n.get("link")
+                break
+        if not _link_da_nota_permitido(link, self._base):
+            raise DocumentoIndisponivel("nota sem link utilizável")
+        status, corpo = await self._baixar("GET", str(link))
+        if status != 200 or not corpo.startswith(b"%PDF"):
+            raise DocumentoIndisponivel("o SGP não devolveu o PDF da nota")
+        return corpo
+
+    async def documento_contrato(self, contrato_id: int, tipo: str) -> DocumentoBaixado:
+        if tipo not in TIPOS_CONTRATO:
+            raise ValueError("tipo de documento fora da lista")
+        # O SGP lê o corpo mesmo sendo GET: na query ele responde 404 "[contrato] obrigatório".
+        status, corpo = await self._baixar(
+            "GET", f"{self._base}/api/contratos/print/{tipo}", {**self._auth, "contrato": contrato_id}
+        )
+        if status >= 400:
+            log.warning("SGP respondeu %s ao imprimir documento do contrato", status)
+            raise ErpIndisponivel(f"SGP respondeu {status} ao imprimir documento")
+        if corpo.startswith(b"%PDF"):
+            return DocumentoBaixado(corpo, "pdf")
+        if FORMATOS[tipo] == "pdf":
+            raise DocumentoIndisponivel("o SGP não devolveu PDF para este documento")
+        texto = html_para_texto(corpo.decode("utf-8", "replace"))
+        if len(texto) < MIN_TEXTO:
+            raise DocumentoIndisponivel("modelo não cadastrado no SGP")
+        return DocumentoBaixado(texto.encode("utf-8"), "texto")

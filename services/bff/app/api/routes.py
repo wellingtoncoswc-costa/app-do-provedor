@@ -1,18 +1,22 @@
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from app.api.deps import Sessao, contrato_autorizado, sessao, tenant
 from app.api.schemas import (
     AparelhoSaida,
     ConexaoSaida,
     ContratoSaida,
+    DocumentoContratoSaida,
+    DocumentosSaida,
     EnviarCodigoEntrada,
     FaturaSaida,
     IniciarEntrada,
     IniciarSaida,
+    NotaSaida,
     PixSaida,
     RenovarEntrada,
     SessaoSaida,
@@ -21,10 +25,12 @@ from app.api.schemas import (
 )
 from app.container import TenantServices
 from app.domain.documento import DocumentoInvalido
+from app.domain.documentos import FORMATOS, TIPOS_CONTRATO
 from app.domain.models import Contrato
-from app.ports.erp import ErpIndisponivel
+from app.ports.erp import DocumentoIndisponivel, ErpIndisponivel
 from app.ports.otp import CanalNaoSuportado, OtpIndisponivel
 from app.services.auth import AuthErro
+from app.services.documentos import DocumentoNaoEncontrado, LimiteDocumentos
 from app.services.faturas import FaturaNaoEncontrada
 
 router = APIRouter(prefix="/v1")
@@ -170,3 +176,64 @@ async def conexao(t: Tenant, contrato_id: Annotated[int, Depends(contrato_autori
     except ErpIndisponivel as exc:
         raise _erp_fora() from exc
     return ConexaoSaida(online=st.online, mensagem=st.mensagem)
+
+
+_CABECALHOS_DOC = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
+
+
+async def _doc[T](t: TenantServices, s: Sessao, trabalho: Callable[[], Awaitable[T]]) -> T:
+    """Limite por assinante + tradução dos erros de documento (sem URL, número nem CPF no corpo)."""
+    try:
+        await t.documentos.limitar(s.documento)
+        return await trabalho()
+    except LimiteDocumentos as exc:
+        raise HTTPException(429, detail={"codigo": "LIMITE_DE_DOCUMENTOS"}, headers={"Retry-After": "60"}) from exc
+    except DocumentoNaoEncontrado as exc:
+        raise HTTPException(404, detail={"codigo": "DOCUMENTO_NAO_ENCONTRADO"}) from exc
+    except DocumentoIndisponivel as exc:
+        raise HTTPException(404, detail={"codigo": "DOCUMENTO_INDISPONIVEL"}) from exc
+    except ErpIndisponivel as exc:
+        raise _erp_fora() from exc
+
+
+@router.get("/contratos/{contrato_id}/documentos", response_model=DocumentosSaida)
+async def documentos(
+    t: Tenant, contrato_id: Annotated[int, Depends(contrato_autorizado)], s: Annotated[Sessao, Depends(sessao)]
+) -> DocumentosSaida:
+    notas = await _doc(t, s, lambda: t.documentos.notas(contrato_id))
+    return DocumentosSaida(
+        notas=[NotaSaida(id=n.id, numero=n.numero, serie=n.serie, emissao=n.emissao, valor=n.valor) for n in notas],
+        contrato=[DocumentoContratoSaida(tipo=k, titulo=v, formato=FORMATOS[k]) for k, v in TIPOS_CONTRATO.items()],
+    )
+
+
+@router.get("/contratos/{contrato_id}/notas/{nota_id}/pdf")
+async def nota_pdf(
+    t: Tenant,
+    contrato_id: Annotated[int, Depends(contrato_autorizado)],
+    nota_id: str,
+    s: Annotated[Sessao, Depends(sessao)],
+) -> Response:
+    pdf = await _doc(t, s, lambda: t.documentos.nota_pdf(contrato_id, nota_id))
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={**_CABECALHOS_DOC, "Content-Disposition": 'inline; filename="nota-fiscal.pdf"'},
+    )
+
+
+@router.get("/contratos/{contrato_id}/documentos/{tipo}")
+async def documento_contrato(
+    t: Tenant,
+    contrato_id: Annotated[int, Depends(contrato_autorizado)],
+    tipo: str,
+    s: Annotated[Sessao, Depends(sessao)],
+) -> Response:
+    doc = await _doc(t, s, lambda: t.documentos.documento(contrato_id, tipo))
+    if doc.formato == "texto":
+        return Response(doc.conteudo, media_type="text/plain", headers=_CABECALHOS_DOC)
+    return Response(
+        doc.conteudo,
+        media_type="application/pdf",
+        headers={**_CABECALHOS_DOC, "Content-Disposition": 'inline; filename="documento.pdf"'},
+    )

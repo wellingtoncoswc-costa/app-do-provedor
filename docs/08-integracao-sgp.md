@@ -30,9 +30,9 @@ Fonte: coleção Postman oficial do SGP (277 requisições, recebida em 2026-12-
 | RF-015 | Confirmação do pagamento | **Não há webhook** na coleção → polling de `Fatura – Listar` para faturas "em pagamento" | ⚠️ polling (já previsto no 04 §6) |
 | RF-016 | Cartão avulso | `Fatura - Pagar via Cartão Checkout` (página do gateway) **ou** `Pagar via Cartão de Crédito` (**exige número e CVV**) | ⚠️ ver §3 |
 | RF-017/018 | Cartão salvo e recorrência | `Gateway Cartão - Listar`, `Cartão de Crédito - Cadastrar` (**exige número e CVV**; `payment_token` opcional), `Cobrança Recorrente - Cadastrar/Delete`, `Cartão - Delete` | ⚠️ ver §3 |
-| RF-020 | NFCom PDF/XML | `NFCom - Listar`, `NFCom - Baixar` (`formato=pdf|xml`); modelos 21/22 em `Nota Fiscal – Listar` | ✅ |
-| RF-021 | Contrato e termos | `Centralapp › Contrato - PDF /{tipo}`: `termoadesao`, `contrato`, `contratofidelidade`, `cancelamento`, `termocomodato`, `termoaceite_web` | ✅ — termos aditivos vêm das assinaturas eletrônicas (RN-21) |
-| RF-022/023 | Assinatura eletrônica | **Nativa do SGP**: `Assinaturas - Listar`, `Assinatura - Detalhe` (situação, `url_assinatura`, PDF original e assinado) + `Termo de Aceite › Exibir/Aceitar` | ✅ resolve P-04 |
+| RF-020 | Notas fiscais (PDF) | `Nota Fiscal – Listar` (token+app+contrato): a Vip's emite **nota modelo 21**, com `link` para um PDF público no domínio do SGP (`/spublic/notafiscal/<uuid>`, sem token). `NFCom - Listar` volta **vazio** (não há NFCom); portanto **não há XML** | ⚠️ só PDF (decisão de 2026-12-09) |
+| RF-021 | Contrato e termos | **`URA › Contrato – Imprimir`** `GET /api/contratos/print/{tipo}` com token+app e `contrato` **no corpo do formulário** (na query o SGP responde 404). `contrato` e `termocomodato` voltam PDF; `termoadesao` volta **HTML** (o BFF converte em texto); `contratofidelidade` e `termoprivacidade` não estão cadastrados na Vip's. `Centralapp › Contrato - PDF` exige a senha do cliente e não serve | ✅ contrato, adesão e comodato; o termo de cancelamento **não é exposto** |
+| RF-022/023 | Assinatura eletrônica | `Assinaturas - Listar/Detalhe` (e `Contrato - PDF`) são do `centralapp` e **exigem login e senha do serviço do cliente**: com token+app dão 403. O app só tem OTP e não guarda senha de cliente | ⛔ **adiado** até existir variante com token+app (perguntar à TSMX/Abby) |
 | RF-030 | Status da conexão | `Central › Serviço Internet – Verificar disponibilidade` (`status`, `msg`: "Serviço Online/Offline") | ✅ |
 | RF-032 | Teste na CPE | Não usado — via Abby ACS (ADR-0006) | — |
 | RF-040–044 | Wi-Fi e dispositivos | Não usado — via Abby ACS (ADR-0006). O SGP tem `CPE Manage` e `Gerenciador CPE`, mas a Vips gerencia as CPEs pelo GenieACS | — |
@@ -68,3 +68,9 @@ Fonte: coleção Postman oficial do SGP (277 requisições, recebida em 2026-12-
 | Declaração anual de quitação de débitos | `Centralapp › Declaração de Quitação - Baixar` | A Lei 12.007/2009 obriga o fornecedor a emitir essa declaração todo ano. Custo baixo — sugiro incluir como **C** (Could). |
 | Extrato de consumo de tráfego | `Central › Extrato de Tráfego` | Útil contra reclamações de lentidão. |
 | Liberação em confiança | `Central › Liberação por Confiança` | Fora de escopo por decisão (resposta 11). |
+
+**Documentos, formato real confirmado (2026-12-10, só leitura, dados mascarados):**
+- `Nota Fiscal – Listar` devolve uma **lista** de objetos com `numero` (int), `serie` (texto), `modelo` (`"21"`), `status` (int; só se viu `2`), `valortotal` (float), `data_emissao` (`AAAA-MM-DD HH:MM:SS`), `link` e **`data_cancela`, que vem como o TEXTO `"None"` quando a nota não foi cancelada** (a checagem é por texto, não por vazio). Não há campo `id`: o BFF identifica a nota por `<serie>-<numero>`.
+- O `link` abre o PDF sem credencial. O BFF só o busca se for do mesmo host/esquema do SGP e do caminho `/spublic/notafiscal/`, sem seguir redirecionamentos, com teto de 10 MB e conferindo `%PDF`. O httpx registra URLs em log: `configurar_logs` o silencia (há teste).
+- `URA › Contrato – Imprimir` é `GET` com corpo de formulário. Modelo não cadastrado volta HTML de ~128 bytes com `window.print()`.
+- Em aberto: o significado dos códigos de `status` da nota (por ora só se oculta a com `data_cancela` preenchida).

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
+from app.domain.documentos import DocumentoBaixado, NotaFiscal
 from app.domain.models import (
     Cliente,
     CobrancaPix,
@@ -14,6 +15,7 @@ from app.domain.models import (
     StatusConexao,
     TipoContato,
 )
+from app.ports.erp import DocumentoIndisponivel, ErpIndisponivel  # noqa: E402
 
 CPF_ATIVO = "52998224725"
 CPF_SO_CANCELADO = "11144477735"
@@ -55,6 +57,17 @@ class FakeErp:
             ]
         }
         self.pix_chamadas: list[tuple[int, int]] = []
+        hoje = date.today()
+        self.notas = {
+            1302: [
+                NotaFiscal("U-4391", 4391, "U", hoje - timedelta(days=40), Decimal("99.90"), False),
+                NotaFiscal("U-4512", 4512, "U", hoje - timedelta(days=8), Decimal("99.90"), False),
+                NotaFiscal("U-4000", 4000, "U", hoje - timedelta(days=400), Decimal("89.90"), False),  # > 12 meses
+                NotaFiscal("U-4200", 4200, "U", hoje - timedelta(days=120), Decimal("99.90"), True),  # cancelada
+            ]
+        }
+        self.docs_chamadas: list[tuple[str, int, str]] = []
+        self.erp_fora = False
 
     async def buscar_cliente(self, documento: str) -> Cliente | None:
         return self.clientes.get(documento)
@@ -68,3 +81,28 @@ class FakeErp:
 
     async def status_conexao(self, contrato_id: int) -> StatusConexao:
         return StatusConexao(True, "Serviço Online")
+
+    def _fora(self) -> None:
+        if self.erp_fora:
+            raise ErpIndisponivel("fora")
+
+    async def listar_notas(self, contrato_id: int) -> list[NotaFiscal]:
+        self.docs_chamadas.append(("listar", contrato_id, ""))
+        self._fora()
+        return list(self.notas.get(contrato_id, []))
+
+    async def baixar_nota(self, contrato_id: int, nota_id: str) -> bytes:
+        self.docs_chamadas.append(("nota", contrato_id, nota_id))
+        self._fora()
+        if nota_id not in {n.id for n in self.notas.get(contrato_id, [])}:
+            raise DocumentoIndisponivel("x")
+        return b"%PDF-1.4 nota ficticia"
+
+    async def documento_contrato(self, contrato_id: int, tipo: str) -> DocumentoBaixado:
+        self.docs_chamadas.append(("contrato", contrato_id, tipo))
+        self._fora()
+        if tipo == "termocomodato":  # modelo não cadastrado
+            raise DocumentoIndisponivel("x")
+        if tipo == "termoadesao":
+            return DocumentoBaixado("TERMO DE ADESÃO\nCláusula 1".encode(), "texto")
+        return DocumentoBaixado(b"%PDF-1.4 contrato ficticio", "pdf")

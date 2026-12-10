@@ -21,6 +21,7 @@ from app.ports.otp import KeyValueStore, OtpSender
 from app.ports.pubsub import Pubsub
 from app.services.auth import AuthService
 from app.services.chat import ChatService, parse_piloto
+from app.services.documentos import DocumentosService
 from app.services.faturas import FaturasService
 
 
@@ -51,6 +52,7 @@ class TenantServices:
     erp: ErpPort
     auth: AuthService
     faturas: FaturasService
+    documentos: DocumentosService
 
 
 class Container:
@@ -110,6 +112,7 @@ class Container:
                     limite_global_envios_hora=settings.limite_global_envios_hora,
                 ),
                 faturas=FaturasService(erp),
+                documentos=DocumentosService(erp, store, tid),
             )
         chat = None
         if settings.chat_habilitado:
