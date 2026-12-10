@@ -78,5 +78,6 @@ npm test
 | 04 Início · 05 Faturas · 06 Pix | Implementado (ligado ao BFF) |
 | 16 Início suspenso | Implementado como variação do Início |
 | 13 Atendimento (chat) | Texto, **foto, PDF e mensagem de voz** (T6a + T6b): histórico, tempo real por WebSocket, envio otimista com reenvio. Push (T6c) pendente; o cartão de senha do Wi-Fi e os atalhos são da T7. Desligado até o BFF habilitar o chat (piloto por CPF). **Usa módulos nativos novos: exige um build do EAS novo.** |
+| 14 Documentos | **Notas fiscais em PDF** (últimas 2, "Ver todas") e **contrato, termo de adesão (texto) e termo de comodato** (T10). Sem XML (a Vip's emite nota modelo 21), sem o cartão de assinatura e sem contrato de fidelidade: a assinatura eletrônica está adiada e o SGP não tem esses modelos cadastrados. Os PDFs vêm pelo BFF para o cache do app (o RF-009 apaga). Atalho no Início. **Precisa do BFF com o PR #18 implantado.** |
 | 15 Minha conta | Parcial (trocar contrato, sair) |
 | 07–14 | Fases 2 e 3 (cartão, documentos, speedtest, Wi-Fi, chat, notificações) |

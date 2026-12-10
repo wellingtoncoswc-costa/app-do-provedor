@@ -39,3 +39,8 @@ export class ErroApi extends Error {
     super(`${status} ${codigo}`);
   }
 }
+
+/** Documentos do contrato (T10, RF-020/021). O app nunca recebe URL: pede por contrato e por `id`. */
+export type NotaFiscal = { id: string; numero: number; serie: string; emissao: string; valor: string };
+export type DocumentoContrato = { tipo: string; titulo: string; formato: 'pdf' | 'texto' };
+export type Documentos = { notas: NotaFiscal[]; contrato: DocumentoContrato[] };

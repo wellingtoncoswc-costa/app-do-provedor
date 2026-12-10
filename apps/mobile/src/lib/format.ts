@@ -22,6 +22,13 @@ export function mesReferencia(iso: string): string {
   return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} de ${ano}`;
 }
 
+/** Mês de emissão: "Dezembro/2026". */
+export function mesAno(iso: string): string {
+  const [ano, mes] = iso.slice(0, 7).split('-');
+  const nome = MESES[Number(mes) - 1] ?? '';
+  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)}/${ano}`;
+}
+
 /** Máscara progressiva de CPF (11 dígitos) ou CNPJ (14 dígitos). */
 export function mascararDocumento(texto: string): string {
   const d = texto.replace(/\D/g, '').slice(0, 14);

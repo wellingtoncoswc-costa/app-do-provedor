@@ -1,13 +1,12 @@
 /** Anexos no balão (T6b): foto com miniatura, PDF e mensagem de voz. O arquivo vem por rota autenticada, via cache local. */
 import { useQueryClient } from '@tanstack/react-query';
-import { File } from 'expo-file-system';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 
 import { baixarAnexoLocal, mensagemDeErro } from '../api/client';
 import { Icone } from '../components/Icone';
+import { abrirArquivo as abrir } from '../lib/abrir';
 import { s } from '../components/ui';
 import { cores, fontes, raio } from '../theme';
 import { formatarDuracao, formatarTamanho, rotuloAnexo } from './anexos';
@@ -18,14 +17,6 @@ const chave = (mensagemId: number, a: Anexo) => ['anexo', mensagemId, a.indice] 
 function useBaixar(mensagemId: number, a: Anexo) {
   const qc = useQueryClient();
   return () => qc.fetchQuery({ queryKey: chave(mensagemId, a), queryFn: () => baixarAnexoLocal(mensagemId, a.indice, a.mime), staleTime: Infinity });
-}
-
-async function abrir(uri: string, mime: string | null) {
-  try {
-    await File.preview(new File(uri));
-  } catch {
-    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: mime ?? undefined });
-  }
 }
 
 function Foto({ mensagemId, a }: { mensagemId: number; a: Anexo }) {

@@ -5,9 +5,9 @@ import { montarUrlWs } from '../chat/socket';
 import { File } from 'expo-file-system';
 
 import { type ArquivoLocal, extensaoDoMime } from '../chat/anexos';
-import { pastaAnexos } from '../chat/cache';
+import { pastaAnexos, pastaDocumentos } from '../chat/cache';
 import { idAparelho, lerRefresh, nomeAparelho, useSessao } from '../session/store';
-import type { Aparelho, Conexao, Contrato, Fatura, IniciarSaida, Pix, SessaoSaida, Tokens } from './tipos';
+import type { Aparelho, Conexao, Contrato, Documentos, Fatura, IniciarSaida, Pix, SessaoSaida, Tokens } from './tipos';
 import { ErroApi } from './tipos';
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiUrl?: string; tenantId?: string };
@@ -83,14 +83,10 @@ async function enviarForm<T>(caminho: string, form: FormData): Promise<T> {
   return json as T;
 }
 
-/** Baixa um anexo (rota autenticada do BFF) para o cache do app e devolve a uri local. Sem URL pública da mídia. */
-export async function baixarAnexoLocal(mensagemId: number, indice: number, mime: string | null): Promise<string> {
-  const pasta = pastaAnexos();
-  if (!pasta.exists) pasta.create();
-  const destino = new File(pasta, `${mensagemId}-${indice}${extensaoDoMime(mime)}`);
-  if (destino.exists) return destino.uri;
+/** Baixa uma rota autenticada do BFF para o arquivo `destino` e devolve a uri local. Renova o token uma vez. */
+async function baixarProtegido(caminho: string, destino: File): Promise<string> {
   const baixar = () =>
-    File.downloadFileAsync(`${BASE}/v1/chat/anexos/${mensagemId}/${indice}`, destino, {
+    File.downloadFileAsync(`${BASE}${caminho}`, destino, {
       headers: { 'X-Tenant': TENANT, Authorization: `Bearer ${useSessao.getState().accessToken ?? ''}` },
       idempotent: true,
     });
@@ -101,6 +97,48 @@ export async function baixarAnexoLocal(mensagemId: number, indice: number, mime:
     return (await baixar()).uri;
   }
 }
+
+/** Baixa um anexo (rota autenticada do BFF) para o cache do app e devolve a uri local. Sem URL pública da mídia. */
+export async function baixarAnexoLocal(mensagemId: number, indice: number, mime: string | null): Promise<string> {
+  const pasta = pastaAnexos();
+  if (!pasta.exists) pasta.create();
+  const destino = new File(pasta, `${mensagemId}-${indice}${extensaoDoMime(mime)}`);
+  if (destino.exists) return destino.uri;
+  return baixarProtegido(`/v1/chat/anexos/${mensagemId}/${indice}`, destino);
+}
+
+/**
+ * Baixa um PDF de documento (nota ou contrato) para o cache. Nota fiscal não muda, então reaproveita o arquivo;
+ * o contrato é baixado de novo a cada abertura (o SGP gera na hora e pode ter mudado).
+ */
+export async function baixarDocumentoLocal(caminho: string, nomeLocal: string, reutilizar: boolean): Promise<string> {
+  const pasta = pastaDocumentos();
+  if (!pasta.exists) pasta.create({ intermediates: true, idempotent: true });
+  const destino = new File(pasta, nomeLocal);
+  if (destino.exists) {
+    if (reutilizar) return destino.uri;
+    destino.delete();
+  }
+  return baixarProtegido(caminho, destino);
+}
+
+/** GET autenticado que devolve texto puro (ex.: termo de adesão convertido pelo BFF). */
+async function lerTexto(caminho: string): Promise<string> {
+  const tentar = () =>
+    fetch(`${BASE}${caminho}`, { headers: { 'X-Tenant': TENANT, Authorization: `Bearer ${useSessao.getState().accessToken ?? ''}` } });
+  let resp = await tentar();
+  if (resp.status === 401 && (await renovarSessao())) resp = await tentar();
+  if (!resp.ok) {
+    const json: unknown = await resp.json().catch(() => null);
+    throw new ErroApi(resp.status, (json as { detail?: { codigo?: string } } | null)?.detail?.codigo ?? 'ERRO');
+  }
+  return resp.text();
+}
+
+export const caminhoNota = (contratoId: number, notaId: string) =>
+  `/v1/contratos/${contratoId}/notas/${encodeURIComponent(notaId)}/pdf`;
+export const caminhoDocumento = (contratoId: number, tipo: string) =>
+  `/v1/contratos/${contratoId}/documentos/${encodeURIComponent(tipo)}`;
 
 export const api = {
   iniciar: (documento: string) => bruto<IniciarSaida>('POST', '/v1/auth/iniciar', { documento }),
@@ -131,6 +169,8 @@ export const api = {
     autenticado<Fatura[]>('GET', `/v1/contratos/${contratoId}/faturas?situacao=${situacao}`),
   pix: (contratoId: number, faturaId: number) =>
     autenticado<Pix>('POST', `/v1/contratos/${contratoId}/faturas/${faturaId}/pix`),
+  documentos: (contratoId: number) => autenticado<Documentos>('GET', `/v1/contratos/${contratoId}/documentos`),
+  documentoTexto: (contratoId: number, tipo: string) => lerTexto(caminhoDocumento(contratoId, tipo)),
   conexao: (contratoId: number) => autenticado<Conexao>('GET', `/v1/contratos/${contratoId}/conexao`),
 };
 
@@ -154,6 +194,9 @@ export const MENSAGENS: Record<string, string> = {
   ARQUIVO_GRANDE: 'O arquivo é grande demais. O limite é 10 MB (áudio, 5 MB).',
   COTA_DIARIA: 'Você atingiu o limite de arquivos enviados hoje. Tente amanhã ou fale com a Vip\'s Fibra.',
   ANEXO_NAO_ENCONTRADO: 'Este anexo não está mais disponível.',
+  DOCUMENTO_INDISPONIVEL: 'Este documento ainda não está disponível. Fale com a Vip\'s Fibra.',
+  DOCUMENTO_NAO_ENCONTRADO: 'Não encontramos este documento.',
+  LIMITE_DE_DOCUMENTOS: 'Você abriu muitos documentos em pouco tempo. Aguarde um minuto.',
   LIMITE_DE_MENSAGENS: 'Você enviou muitas mensagens em pouco tempo. Aguarde um minuto.',
 };
 
