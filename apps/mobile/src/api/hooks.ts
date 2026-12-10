@@ -21,6 +21,15 @@ export function useFaturas(situacao: 'abertas' | 'pagas') {
   });
 }
 
+export function useDocumentos() {
+  const contratoId = useSessao((e) => e.contratoId);
+  return useQuery({
+    queryKey: ['documentos', contratoId],
+    queryFn: () => api.documentos(contratoId as number),
+    enabled: contratoId !== null,
+  });
+}
+
 export function useConexao() {
   const contratoId = useSessao((e) => e.contratoId);
   return useQuery({

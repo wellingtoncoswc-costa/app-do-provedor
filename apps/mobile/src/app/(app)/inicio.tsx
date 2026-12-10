@@ -10,9 +10,10 @@ import { useSessao } from '../../session/store';
 import { marca } from '../../tenant';
 import { cores, fontes, raio } from '../../theme';
 
-const ATALHOS: { titulo: string; icone: NomeIcone; destino: '/wifi' | '/faturas' | '/suporte' }[] = [
+const ATALHOS: { titulo: string; icone: NomeIcone; destino: '/wifi' | '/faturas' | '/suporte' | '/documentos' }[] = [
   { titulo: 'Meu Wi-Fi', icone: 'wifi', destino: '/wifi' },
   { titulo: '2ª via', icone: 'faturas', destino: '/faturas' },
+  { titulo: 'Documentos', icone: 'documento', destino: '/documentos' },
   { titulo: 'Atendimento', icone: 'suporte', destino: '/suporte' },
 ];
 
@@ -123,7 +124,7 @@ export default function Inicio() {
               style={{ flex: 1, height: 88, backgroundColor: cores.surface, borderRadius: raio.lg, alignItems: 'center', justifyContent: 'center', gap: 8 }}
             >
               <Icone nome={a.icone} cor={cores.primary} tamanho={26} />
-              <Text style={[s.texto, { fontSize: 13, fontFamily: fontes.textoMedio }]}>{a.titulo}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[s.texto, { fontSize: 13, fontFamily: fontes.textoMedio }]}>{a.titulo}</Text>
             </Pressable>
           ))}
         </View>
