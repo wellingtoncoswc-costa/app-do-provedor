@@ -108,6 +108,16 @@ O chat é um canal do AbbyChat (ADR-0003, ADR-0009), **desligado por padrão** n
 5. **Verificar sem enviar nada:** `curl -X POST https://api-app.vipsfibra.com.br/internal/chat/saida` → **404** (nunca 401/204 pela internet); pelo contêiner do BFF, o AbbyChat responde 401 com chave errada na rota `/internal/app-chat/message`.
 6. **Piloto:** testar com o seu CPF (a conversa aparece na fila real dos atendentes e a IA responde, consumindo crédito). Só depois esvaziar a lista para abrir a todos.
 
+## Ligar a gestão de assinantes no painel (T12)
+
+API administrativa interna do BFF, usada só pelo módulo "App do Assinante" do AbbyChat (ADR-0005). **Desligada por padrão:** sem `BFF_ADMIN_KEY` as rotas respondem 404. Ordem:
+
+1. Gerar a chave com `python3 -c "import secrets; print(secrets.token_urlsafe(48))"` e **colar direto** em `BFF_ADMIN_KEY` (`infra/prod.env`) e em `APP_ADMIN_KEY` (`.env` do AbbyChat); os dois valores são iguais. Nunca exibir nem versionar.
+2. **AbbyChat:** cópia do `.env` fora da pasta, trava de existência e `docker compose up -d --no-deps backend`.
+3. **BFF:** `up -d --build --no-deps bff` com o override de rede. Não precisa reinstalar o Nginx: `/internal/` já devolve 404 pela internet.
+4. **Verificar sem criar nada:** `curl -X POST https://api-app.vipsfibra.com.br/internal/admin/aparelhos/consultar` → **404**; pelo contêiner do BFF, chave errada → **401**.
+5. Testar no painel com o **seu** CPF (a consulta fica na auditoria).
+
 ## Operação
 
 | Tarefa | Comando |

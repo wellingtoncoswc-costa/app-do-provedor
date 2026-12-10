@@ -120,6 +120,11 @@ def _contatos_falsos(segredo: str, doc: str) -> list[Contato]:
     return contatos
 
 
+def id_publico_aparelho(familia: str) -> str:
+    """Identificador opaco do aparelho para o painel: a família de sessão nunca sai do BFF."""
+    return hashlib.sha256(f"admin-aparelho:{familia}".encode()).hexdigest()[:24]
+
+
 def _nome_aparelho(nome: str) -> str:
     return " ".join(nome.split())[:NOME_APARELHO_MAX] or "Aparelho"
 
@@ -284,6 +289,21 @@ class AuthService:
         await self._gravar_aparelhos(doc, restantes)
         return True
 
+    async def revogar_por_id_publico(self, doc: str, id_publico: str) -> bool:
+        """Painel (T12): revoga um aparelho do documento pelo identificador opaco. False se não for desse documento."""
+        for a in await self._ler_aparelhos(doc):
+            if id_publico_aparelho(str(a["fam"])) == id_publico:
+                return await self.revogar(doc, str(a["fam"]))
+        return False
+
+    async def revogar_todos(self, doc: str) -> int:
+        """Revoga todos os aparelhos do documento e apaga a lista. Devolve quantos eram."""
+        lista = await self._ler_aparelhos(doc)
+        for a in lista:
+            await self._revogar_familia(str(a["fam"]))
+        await self._store.delete(self._k("aparelhos", doc))
+        return len(lista)
+
     async def excluir_dados(self, doc: str) -> int:
         """RF-009 / RN-31: apaga os dados de sessão do app deste documento e desloga todos os aparelhos.
 
@@ -291,12 +311,9 @@ class AuthService:
         servir para escapar deles. Não afeta o contrato nem o SGP. O histórico do chat fica no AbbyChat como
         registro de atendimento (decisão do controlador). Devolve quantos aparelhos foram removidos.
         """
-        lista = await self._ler_aparelhos(doc)
-        for a in lista:
-            await self._revogar_familia(str(a["fam"]))
-        await self._store.delete(self._k("aparelhos", doc))
-        log.info("Exclusão de dados do app atendida (tenant=%s, aparelhos=%d)", self.tenant_id, len(lista))
-        return len(lista)
+        total = await self.revogar_todos(doc)
+        log.info("Exclusão de dados do app atendida (tenant=%s, aparelhos=%d)", self.tenant_id, total)
+        return total
 
     async def familia_ativa(self, familia: str) -> bool:
         return await self._store.get(self._k("familia-revogada", familia)) is None

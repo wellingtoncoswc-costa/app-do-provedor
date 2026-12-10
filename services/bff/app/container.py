@@ -64,8 +64,10 @@ class Container:
         ambiente: str = "dev",
         chat: ChatService | None = None,
         chat_callback_key: str | None = None,
+        admin_key: str | None = None,
     ) -> None:
         self.tenants = tenants
+        self.admin_key = admin_key
         self.chat = chat
         self.chat_callback_key = chat_callback_key
         self.ambiente = ambiente
@@ -130,4 +132,5 @@ class Container:
             settings.ambiente,
             chat,
             settings.chat_callback_key if chat else None,
+            settings.admin_key or None,
         )

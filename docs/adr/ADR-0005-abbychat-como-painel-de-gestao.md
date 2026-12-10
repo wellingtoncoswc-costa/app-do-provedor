@@ -18,3 +18,10 @@ O provedor precisa gerenciar o app: avisos de massiva, notificações, consultas
 - (−) Acoplamento: o AbbyChat precisa conhecer o app. Mitigação: o módulo consome só a API versionada do BFF.
 - (−) Todo tenant do app precisa ser também cliente do AbbyChat. Isso é uma **decisão de produto**: o app vira um complemento do AbbyChat, e não um produto independente.
 - (−) Um agente com permissão de escrita na CPE é uma superfície de ataque (injeção de prompt). Mitigações na RN-49 e em 05 §2.
+
+## Emenda (2026-12-10, T12 recorte 1)
+- A API administrativa fica em **`/internal/admin/*`** (não `/admin/*`): o Nginx público já devolve 404 para `/internal/`, então a rota só é alcançável pela rede interna. Chave própria (`BFF_ADMIN_KEY`), comparada em tempo constante; sem a chave configurada a rota responde 404.
+- O AbbyChat envia usuário e perfil em cabeçalhos e o BFF **revalida a regra de cada ação** (ver: `admin`/`supervisor`; revogar: só `admin`). Isso confia no AbbyChat inteiro: um AbbyChat comprometido poderia forjar a identidade (mesmo nível de confiança dos canais de chat e de OTP). O AbbyChat trata `developer` como `admin`.
+- A **auditoria fica no AbbyChat** (Postgres, durável), gravada **antes** da ação e **falhando fechado**; o BFF registra só um evento sem CPF. O documento na auditoria vai mascarado, com um hash para cruzar registros.
+- O painel enxerga só nome do aparelho, datas e um identificador opaco (hash da família de sessão, que nunca sai do BFF).
+- O recorte 1 cobre RF-080, RF-083 (aparelhos), RF-084 e RF-087. Avisos, notificações, Wi-Fi, velocidade, métricas e flags entram com as tarefas de que dependem.
