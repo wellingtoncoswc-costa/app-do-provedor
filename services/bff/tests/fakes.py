@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -106,3 +107,19 @@ class FakeErp:
         if tipo == "termoadesao":
             return DocumentoBaixado("TERMO DE ADESÃO\nCláusula 1".encode(), "texto")
         return DocumentoBaixado(b"%PDF-1.4 contrato ficticio", "pdf")
+
+
+from app.ports.push import MensagemPush, PushIndisponivel  # noqa: E402
+
+
+class FakePush:
+    def __init__(self) -> None:
+        self.enviados: list[MensagemPush] = []
+        self.invalidos: set[str] = set()
+        self.fora = False
+
+    async def enviar(self, mensagens: Sequence[MensagemPush]) -> list[str]:
+        if self.fora:
+            raise PushIndisponivel()
+        self.enviados.extend(mensagens)
+        return [m.token for m in mensagens if m.token in self.invalidos]
