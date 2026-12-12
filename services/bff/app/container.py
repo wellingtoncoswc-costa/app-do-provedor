@@ -26,6 +26,7 @@ from app.services.chat import ChatService, parse_piloto
 from app.services.documentos import DocumentosService
 from app.services.faturas import FaturasService
 from app.services.notificacoes import NotificacoesService
+from app.services.velocidade import VelocidadeService
 
 
 def criar_otp_sender(settings: Settings) -> OtpSender:
@@ -57,6 +58,7 @@ class TenantServices:
     faturas: FaturasService
     documentos: DocumentosService
     notificacoes: NotificacoesService
+    velocidade: VelocidadeService
 
 
 class Container:
@@ -123,6 +125,7 @@ class Container:
                 faturas=FaturasService(erp),
                 documentos=DocumentosService(erp, store, tid),
                 notificacoes=NotificacoesService(store, push, tid, auth.familia_ativa),
+                velocidade=VelocidadeService(store, tid),
             )
         chat = None
         if settings.chat_habilitado:
