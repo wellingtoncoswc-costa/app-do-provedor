@@ -28,9 +28,13 @@ class ExpoPush:
                 resp = await self._cli.post(self._url, json=corpo, headers={"Accept": "application/json"})
                 resp.raise_for_status()
                 resultados = resp.json()["data"]
-            except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
-                raise PushIndisponivel() from exc
-            for m, r in zip(lote, resultados, strict=False):
-                if r.get("status") == "error" and r.get("details", {}).get("error") == "DeviceNotRegistered":
-                    invalidos.append(m.token)
+                if len(resultados) != len(lote):
+                    raise ValueError("resposta com tamanho diferente do lote")
+                for m, r in zip(lote, resultados, strict=True):
+                    detalhes = r.get("details")
+                    erro = detalhes.get("error") if isinstance(detalhes, dict) else None
+                    if r.get("status") == "error" and erro == "DeviceNotRegistered":
+                        invalidos.append(m.token)
+            except (httpx.HTTPError, KeyError, TypeError, ValueError, AttributeError) as exc:
+                raise PushIndisponivel(invalidos) from exc
         return invalidos

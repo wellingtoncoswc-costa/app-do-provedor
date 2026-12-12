@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import secrets
 import time
 from typing import Annotated, Any
@@ -33,6 +34,8 @@ from app.domain.midia import MAX_BYTES, MAX_BYTES_AUDIO, detectar
 from app.ports.chat import AnexoNaoEncontrado, AnexoRecusado, ChatIndisponivel
 from app.services.auth import AuthErro
 from app.services.chat import ChatForaDoPiloto, ChatService, LimiteMensagens, normalizar_documento
+
+log = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -164,7 +167,10 @@ async def sinal(
     n = c.tenants[tenant].notificacoes
     # RF-054: com o chat aberto o app já recebeu o sinal; senão avisa por push (sem o texto, ADR-0009), 1 a cada 5 min
     if ouvintes == 0 and await n.primeira_vez(doc, "chat", 300):
-        await n.notificar(doc, "chat", "Suporte", "Você recebeu uma resposta do suporte.", "suporte")
+        try:
+            await n.notificar(doc, "chat", "Suporte", "Você recebeu uma resposta do suporte.", "suporte")
+        except Exception:  # noqa: BLE001 - o sinal já foi publicado; falha de push não pode virar 500 para o AbbyChat
+            log.exception("Falha ao notificar nova resposta do chat (tenant=%s)", tenant)
 
 
 async def _fechar(ws: WebSocket, codigo: int) -> None:

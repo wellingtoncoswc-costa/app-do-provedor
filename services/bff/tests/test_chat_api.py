@@ -468,3 +468,17 @@ def test_sinal_com_o_chat_aberto_nao_manda_push() -> None:
         ps._filas[_canal("vips-fibra", CPF_ATIVO)].add(asyncio.Queue())  # type: ignore[attr-defined]
         c.post("/internal/chat/saida", json={"cpfcnpj": CPF_ATIVO}, headers={"X-Chat-Key": "k-cb"})
     assert push.enviados == []
+
+
+def test_falha_ao_notificar_nao_vira_500_para_o_abbychat() -> None:
+    push = FakePush()
+    app, _, _, sender = _montar(push=push)
+    with TestClient(app) as c:
+        _com_push(c, _entrar(c, sender))
+
+        async def quebra(*a: Any, **k: Any) -> Any:
+            raise RuntimeError("redis")
+
+        app.state.container.tenants["vips-fibra"].notificacoes.notificar = quebra
+        r = c.post("/internal/chat/saida", json={"cpfcnpj": CPF_ATIVO}, headers={"X-Chat-Key": "k-cb"})
+    assert r.status_code == 204

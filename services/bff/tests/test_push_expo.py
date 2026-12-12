@@ -50,3 +50,37 @@ async def test_lista_vazia_nao_chama_a_rede() -> None:
         raise AssertionError("não devia chamar")
 
     assert await ExpoPush(transport=httpx.MockTransport(nunca)).enviar([]) == []
+
+
+async def test_ticket_com_details_nulo_ou_fora_do_formato_nao_estoura() -> None:
+    dados = {"data": [{"status": "error", "details": None}]}
+    expo = ExpoPush(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=dados)))
+    assert await expo.enviar([_msg(1)]) == []
+    expo = ExpoPush(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"data": ["x"]})))
+    with pytest.raises(PushIndisponivel):
+        await expo.enviar([_msg(1)])
+
+
+async def test_resposta_com_tamanho_diferente_do_lote_vira_push_indisponivel() -> None:
+    expo = ExpoPush(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"data": []})))
+    with pytest.raises(PushIndisponivel):
+        await expo.enviar([_msg(1)])
+
+
+async def test_falha_no_segundo_lote_devolve_os_invalidos_do_primeiro_na_excecao() -> None:
+    n = 0
+
+    def responder(req: httpx.Request) -> httpx.Response:
+        nonlocal n
+        n += 1
+        if n == 2:
+            return httpx.Response(503)
+        lote = json.loads(req.content)
+        erro = {"status": "error", "details": {"error": "DeviceNotRegistered"}}
+        dados = [erro] + [{"status": "ok"}] * (len(lote) - 1)
+        return httpx.Response(200, json={"data": dados})
+
+    expo = ExpoPush(transport=httpx.MockTransport(responder))
+    with pytest.raises(PushIndisponivel) as e:
+        await expo.enviar([_msg(i) for i in range(150)])
+    assert e.value.invalidos == [_msg(0).token]

@@ -38,7 +38,7 @@ async def _doc(t: TenantServices, doc: str, hoje: date) -> None:
     for contrato in (c for c in cliente.contratos if c.acessivel):
         abertas += [f for f in await t.erp.listar_faturas(contrato.id) if f.situacao is SituacaoFatura.ABERTA]
     n = t.notificacoes
-    base = await n.primeira_vez(doc, "base", DEZ_ANOS)  # 1ª varredura: só marca, não avisa o que já existia
+    base = not await n.ja_marcado(doc, "base")  # 1ª varredura: só marca, não avisa o que já existia
     for f in abertas:
         if await n.primeira_vez(doc, f"gerada:{f.id}", QUARENTA_DIAS) and not base:
             await n.notificar(
@@ -55,10 +55,13 @@ async def _doc(t: TenantServices, doc: str, hoje: date) -> None:
             )
         if dias == 0 and await n.primeira_vez(doc, f"d0:{f.id}", QUARENTA_DIAS):
             await n.notificar(doc, "financeiro", "Sua fatura vence hoje", "Pague pelo app e evite atraso.", "fatura")
+    if base:
+        await n.primeira_vez(doc, "base", DEZ_ANOS)  # só depois de marcar todas: falha no meio repete a base
 
 
 async def varrer(c: Container, hoje: date, pausa: float = 0.2) -> dict[str, int]:
-    """Uma varredura. Falha num documento é registrada e não interrompe os outros nem marca nada dele."""
+    """Uma varredura. Falha num documento é registrada e não interrompe os outros. Falha do SGP antes de qualquer
+    marca deixa o documento intacto; push que falha depois da marca não é reenviado (limitação conhecida)."""
     total = {"documentos": 0, "erros": 0}
     for tid, t in c.tenants.items():
         for doc in await t.notificacoes.documentos_com_push():

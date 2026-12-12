@@ -14,7 +14,14 @@ class MensagemPush:
 
 
 class PushIndisponivel(Exception):
-    """O serviço de push (Expo) está fora do ar ou recusou o lote."""
+    """O serviço de push (Expo) está fora do ar ou recusou o lote.
+
+    `invalidos`: tokens que lotes anteriores já tinham devolvido como não registrados (para não se perderem).
+    """
+
+    def __init__(self, invalidos: list[str] | None = None) -> None:
+        super().__init__()
+        self.invalidos = invalidos or []
 
 
 class PushPort(Protocol):

@@ -148,3 +148,37 @@ async def test_remover_token_e_excluir_apagam_tudo(ctx: Ctx) -> None:
     assert await ctx.svc.listar(DOC) == ([], 0)
     assert await ctx.svc.preferencias(DOC) == {"avisos_gerais": True, "marketing": True}
     assert await ctx.svc.documentos_com_push() == []
+
+
+async def test_token_de_outro_documento_e_retirado_do_dono_anterior(ctx: Ctx) -> None:
+    outro = "11144477735"
+    ctx.ativas.add("f9")
+    await ctx.svc.registrar_token(DOC, "f1", TOK, "android")
+    await ctx.svc.registrar_token(outro, "f9", TOK, "android")  # o mesmo aparelho agora é de outro CPF
+    await ctx.svc.notificar(DOC, "financeiro", "T", "C", "fatura")
+    assert ctx.push.enviados == []
+    await ctx.svc.notificar(outro, "financeiro", "T", "C", "fatura")
+    assert [m.token for m in ctx.push.enviados] == [TOK]
+    assert await ctx.svc.documentos_com_push() == [outro]
+
+
+async def test_registro_descarta_tokens_de_familias_revogadas(ctx: Ctx) -> None:
+    await ctx.svc.registrar_token(DOC, "f1", TOK, "android")
+    ctx.ativas.discard("f1")
+    await ctx.svc.registrar_token(DOC, "f2", TOK2, "ios")
+    ctx.ativas.add("f1")  # mesmo que a família "volte", o token antigo já foi limpo
+    await ctx.svc.notificar(DOC, "financeiro", "T", "C", "fatura")
+    assert [m.token for m in ctx.push.enviados] == [TOK2]
+
+
+async def test_push_que_falha_no_meio_ainda_remove_os_invalidos_ja_conhecidos(ctx: Ctx) -> None:
+    from app.ports.push import PushIndisponivel
+
+    await ctx.svc.registrar_token(DOC, "f1", TOK, "android")
+
+    async def falha(_: object) -> list[str]:
+        raise PushIndisponivel([TOK])
+
+    ctx.push.enviar = falha  # type: ignore[method-assign]
+    await ctx.svc.notificar(DOC, "financeiro", "T", "C", "fatura")
+    assert await ctx.svc.tem_push(DOC) is False

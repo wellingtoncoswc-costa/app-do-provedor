@@ -63,10 +63,24 @@ class NotificacoesService:
     async def registrar_token(self, doc: str, familia: str, token: str, plataforma: str) -> None:
         if not _TOKEN.fullmatch(token) or plataforma not in ("android", "ios"):
             raise NotificacaoInvalida("token")
-        # um token pertence a um aparelho só: se outra família o tinha, ele muda de dono
-        tokens = {f: v for f, v in (await self._tokens(doc)).items() if v.get("token") != token}
+        # um token pertence a um aparelho (e a um documento) só: quem o tinha antes, de qualquer documento, o perde
+        dono = self._k("token-de", _h(token))
+        anterior = await self._store.get(dono)
+        if anterior and anterior != doc:
+            await self._retirar_token(anterior, token)
+        await self._store.set(dono, doc, TTL_TOKENS)
+        # só ficam as famílias ainda ativas: token de aparelho revogado não vive para sempre
+        tokens = {
+            f: v
+            for f, v in (await self._tokens(doc)).items()
+            if v.get("token") != token and await self._familia_ativa(f)
+        }
         tokens[familia] = {"token": token, "plataforma": plataforma, "em": int(self._agora())}
         await self._gravar_tokens(doc, tokens)
+
+    async def _retirar_token(self, doc: str, token: str) -> None:
+        restantes = {f: v for f, v in (await self._tokens(doc)).items() if v.get("token") != token}
+        await self._gravar_tokens(doc, restantes)
 
     async def remover_token(self, doc: str, familia: str) -> None:
         tokens = await self._tokens(doc)
@@ -105,11 +119,12 @@ class NotificacoesService:
         if not tokens:
             return n
         mensagens = [MensagemPush(t, titulo, corpo, {"destino": destino, "id": n.id}) for t in tokens]
+        invalidos: list[str] = []
         try:
             invalidos = await self._push.enviar(mensagens)
-        except PushIndisponivel:
+        except PushIndisponivel as exc:
             log.warning("Push indisponível (tenant=%s)", self._tenant)  # a notificação já está na central
-            return n
+            invalidos = exc.invalidos
         if invalidos:
             restantes = {f: v for f, v in (await self._tokens(doc)).items() if v.get("token") not in invalidos}
             await self._gravar_tokens(doc, restantes)
@@ -147,6 +162,10 @@ class NotificacoesService:
         else:
             await self._store.delete(self._k("prefs", doc))
 
+    async def ja_marcado(self, doc: str, chave: str) -> bool:
+        """Só consulta (sem marcar) uma chave de `primeira_vez`."""
+        return await self._store.get(self._k("uma-vez", _h(doc), chave)) is not None
+
     # ---- uma vez só (job de lembretes e limite do push do chat)
     async def primeira_vez(self, doc: str, chave: str, janela_segundos: int) -> bool:
         """True só na primeira chamada dentro da janela. Chave por hash do documento (sem CPF)."""
@@ -157,3 +176,4 @@ class NotificacoesService:
         for chave in (self._k("tokens", doc), self._k("central", doc), self._k("prefs", doc)):
             await self._store.delete(chave)
         await self._store.srem(self._k("docs"), doc)
+        await self._store.delete(self._k("uma-vez", _h(doc), "base"))  # volta a valer a 1ª varredura

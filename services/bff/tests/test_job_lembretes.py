@@ -95,3 +95,21 @@ async def test_documento_sem_aparelho_ativo_nao_chama_o_sgp(amb: tuple[Container
     erp.listar_faturas = espiar  # type: ignore[method-assign]
     r = await varrer(c, date(2027, 1, 7), pausa=0)
     assert chamadas == [] and r["documentos"] == 0 and push.enviados == []
+
+
+async def test_falha_no_meio_da_base_nao_vira_aviso_em_massa_na_proxima(
+    amb: tuple[Container, FakeErp, FakePush],
+) -> None:
+    c, erp, push = amb
+    n = c.tenants[T].notificacoes
+    original = n.notificar
+
+    async def quebra(*a: object, **k: object) -> object:
+        raise RuntimeError("redis caiu")
+
+    n.notificar = quebra  # type: ignore[method-assign]
+    r = await varrer(c, date(2027, 1, 7), pausa=0)  # D-3 tenta avisar e quebra, depois da marca do D-3
+    assert r["erros"] == 1
+    n.notificar = original  # type: ignore[method-assign]
+    await varrer(c, date(2027, 1, 7), pausa=0)  # base ainda não foi gravada: continua sendo base, sem "nova fatura"
+    assert [m.titulo for m in push.enviados] == []

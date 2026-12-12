@@ -101,7 +101,8 @@ Falta:
 2. Implantar o BFF e **instalar o cron** das 9h (roteiro em `docs/deploy-producao.md`).
 3. **Novo build do EAS** (módulo nativo `expo-notifications`) e teste num celular: permissão, token chegando ao BFF, push do chat com o app fechado, toque abrindo a tela certa, central e preferências. Nada disso foi visto rodando.
 4. Limitações: na **primeira** varredura de cada documento só se grava a base (quem ganhar fatura entre o registro do token e essa varredura não recebe "nova fatura"); "sem recorrência ativa" (RN-61) adiada até existir cartão recorrente; fatura "gerada" é a primeira vez que o job a vê (o SGP não informa a data de emissão); sem limite de requisições nas rotas de push (exigem sessão e o `PUT` é idempotente).
-5. Fora do recorte: RF-062 (pagamento confirmado, exige polling frequente do SGP) e RF-063 (manutenção, vem com os avisos do painel).
+5. **Limitações conhecidas (do code review):** (a) o lembrete é marcado como avisado antes do envio; se o Expo estiver fora do ar às 9h, a notificação fica na central mas o **push se perde** (sem reenvio); (b) a central é um JSON único (ler-modificar-gravar): duas gravações simultâneas, por exemplo "marcar lidas" no mesmo instante de um push novo, podem perder uma delas (trocar por lista do Redis se houver reclamação); (c) depois da exclusão de dados sobram no Redis só as marcas de "já avisado" (guardam hash, sem CPF; a de base é apagada); (d) `tokens`, `central`, `prefs` e o conjunto `docs` guardam o CPF na chave, como o resto do BFF (`auth:*:aparelhos:<cpf>`).
+6. Fora do recorte: RF-062 (pagamento confirmado, exige polling frequente do SGP) e RF-063 (manutenção, vem com os avisos do painel).
 
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.

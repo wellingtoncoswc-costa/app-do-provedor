@@ -131,8 +131,8 @@ async def revogar_aparelho(aparelho_id: str, t: Tenant, s: Annotated[Sessao, Dep
 @router.delete("/conta/dados", status_code=204)
 async def excluir_dados(t: Tenant, s: Annotated[Sessao, Depends(sessao)]) -> None:
     """RF-009 / RN-31: o assinante apaga os dados do app (sessões e aparelhos) e é deslogado. Não afeta o contrato."""
+    await t.notificacoes.excluir(s.documento)  # RN-31: antes de revogar a sessão, para o app poder repetir se falhar
     await t.auth.excluir_dados(s.documento)
-    await t.notificacoes.excluir(s.documento)  # RN-31: tokens de push, central e preferências
 
 
 @router.get("/contratos", response_model=list[ContratoSaida])
