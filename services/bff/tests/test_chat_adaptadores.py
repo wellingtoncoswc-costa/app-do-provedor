@@ -20,6 +20,13 @@ def chat() -> AbbyChatChat:
     return AbbyChatChat(URL, "chave-do-chat", httpx.AsyncClient())
 
 
+async def test_publicar_devolve_quantos_ouvintes_receberam() -> None:
+    ps = MemoriaPubsub()
+    assert await ps.publicar("c", "x") == 0
+    async with ps.assinar("c"):
+        assert await ps.publicar("c", "x") == 1
+
+
 @respx.mock
 async def test_enviar_posta_o_documento_o_texto_e_a_chave(chat: AbbyChatChat) -> None:
     rota = respx.post(f"{URL}/internal/app-chat/message").mock(

@@ -11,6 +11,7 @@ from app.adapters.otp.roteador import RoteadorOtpSender
 from app.adapters.otp.smtp_sender import SmtpOtpSender
 from app.adapters.pubsub.memoria import MemoriaPubsub
 from app.adapters.pubsub.redis import RedisPubsub
+from app.adapters.push.expo import ExpoPush
 from app.adapters.sgp.client import SgpClient
 from app.adapters.store.memory import MemoryStore
 from app.adapters.store.redis_store import RedisStore
@@ -19,10 +20,12 @@ from app.ports.chat import ChatBackend
 from app.ports.erp import ErpPort
 from app.ports.otp import KeyValueStore, OtpSender
 from app.ports.pubsub import Pubsub
+from app.ports.push import PushPort
 from app.services.auth import AuthService
 from app.services.chat import ChatService, parse_piloto
 from app.services.documentos import DocumentosService
 from app.services.faturas import FaturasService
+from app.services.notificacoes import NotificacoesService
 
 
 def criar_otp_sender(settings: Settings) -> OtpSender:
@@ -53,6 +56,7 @@ class TenantServices:
     auth: AuthService
     faturas: FaturasService
     documentos: DocumentosService
+    notificacoes: NotificacoesService
 
 
 class Container:
@@ -84,6 +88,7 @@ class Container:
         erps: dict[str, ErpPort] | None = None,
         chat_backend: ChatBackend | None = None,
         pubsub: Pubsub | None = None,
+        push: PushPort | None = None,
     ) -> Container:
         if store is None:
             if settings.redis_url:
@@ -94,27 +99,30 @@ class Container:
                 store = MemoryStore()
         if sender is None:
             sender = criar_otp_sender(settings)
+        push = push or ExpoPush()
         servicos: dict[str, TenantServices] = {}
         for tid, cfg in tenants.items():
             erp = (erps or {}).get(tid) or SgpClient(cfg.sgp_base_url, cfg.sgp_app, cfg.sgp_token)
+            auth = AuthService(
+                tid,
+                cfg.nome_app,
+                erp,
+                store,
+                sender,
+                settings.jwt_secret,
+                settings.access_ttl_segundos,
+                settings.refresh_ttl_segundos,
+                limite_ip_iniciar=settings.limite_ip_iniciar,
+                limite_ip_enviar=settings.limite_ip_enviar,
+                limite_global_envios_hora=settings.limite_global_envios_hora,
+            )
             servicos[tid] = TenantServices(
                 config_id=tid,
                 erp=erp,
-                auth=AuthService(
-                    tid,
-                    cfg.nome_app,
-                    erp,
-                    store,
-                    sender,
-                    settings.jwt_secret,
-                    settings.access_ttl_segundos,
-                    settings.refresh_ttl_segundos,
-                    limite_ip_iniciar=settings.limite_ip_iniciar,
-                    limite_ip_enviar=settings.limite_ip_enviar,
-                    limite_global_envios_hora=settings.limite_global_envios_hora,
-                ),
+                auth=auth,
                 faturas=FaturasService(erp),
                 documentos=DocumentosService(erp, store, tid),
+                notificacoes=NotificacoesService(store, push, tid, auth.familia_ativa),
             )
         chat = None
         if settings.chat_habilitado:

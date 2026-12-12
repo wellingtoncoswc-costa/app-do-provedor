@@ -12,9 +12,11 @@ class MemoriaPubsub:
     def __init__(self) -> None:
         self._filas: dict[str, set[asyncio.Queue[str]]] = defaultdict(set)
 
-    async def publicar(self, canal: str, mensagem: str) -> None:
-        for fila in list(self._filas.get(canal, ())):
+    async def publicar(self, canal: str, mensagem: str) -> int:
+        filas = list(self._filas.get(canal, ()))
+        for fila in filas:
             fila.put_nowait(mensagem)
+        return len(filas)
 
     @asynccontextmanager
     async def assinar(self, canal: str) -> AsyncIterator[AsyncIterator[str]]:
