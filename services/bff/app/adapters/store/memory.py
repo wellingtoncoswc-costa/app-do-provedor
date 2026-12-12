@@ -41,8 +41,8 @@ class MemoryStore:
     async def sadd(self, chave: str, membro: str) -> None:
         self._conjuntos.setdefault(chave, set()).add(membro)
 
-    async def smembers(self, chave: str) -> set[str]:
-        return set(self._conjuntos.get(chave, ()))
+    async def smembers(self, chave: str) -> frozenset[str]:
+        return frozenset(self._conjuntos.get(chave, ()))
 
     async def srem(self, chave: str, membro: str) -> None:
         self._conjuntos.get(chave, set()).discard(membro)

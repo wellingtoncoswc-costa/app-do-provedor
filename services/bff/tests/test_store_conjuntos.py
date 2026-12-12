@@ -15,5 +15,5 @@ async def test_conjunto_adiciona_sem_duplicar_lista_e_remove() -> None:
 
 async def test_conjunto_inexistente_e_vazio_e_remover_ausente_nao_falha() -> None:
     s = MemoryStore()
-    assert await s.smembers("nada") == set()
+    assert await s.smembers("nada") == frozenset()
     await s.srem("nada", "x")
