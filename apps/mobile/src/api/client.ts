@@ -7,7 +7,7 @@ import { File } from 'expo-file-system';
 import { type ArquivoLocal, extensaoDoMime } from '../chat/anexos';
 import { pastaAnexos, pastaDocumentos } from '../chat/cache';
 import { idAparelho, lerRefresh, nomeAparelho, useSessao } from '../session/store';
-import type { Aparelho, Central, Conexao, Contrato, Documentos, Fatura, IniciarSaida, Pix, Preferencias, SessaoSaida, Tokens } from './tipos';
+import type { Aparelho, Central, Conexao, Contrato, Documentos, Fatura, IniciarSaida, Pix, Preferencias, SessaoSaida, TesteVelocidade, Tokens } from './tipos';
 import { ErroApi } from './tipos';
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiUrl?: string; tenantId?: string };
@@ -177,6 +177,10 @@ export const api = {
     autenticado<Fatura[]>('GET', `/v1/contratos/${contratoId}/faturas?situacao=${situacao}`),
   pix: (contratoId: number, faturaId: number) =>
     autenticado<Pix>('POST', `/v1/contratos/${contratoId}/faturas/${faturaId}/pix`),
+  registrarVelocidade: (contratoId: number, r: Omit<TesteVelocidade, 'id' | 'em'>) =>
+    autenticado<TesteVelocidade>('POST', `/v1/contratos/${contratoId}/velocidade`, r),
+  velocidades: (contratoId: number) =>
+    autenticado<TesteVelocidade[]>('GET', `/v1/contratos/${contratoId}/velocidade`),
   documentos: (contratoId: number) => autenticado<Documentos>('GET', `/v1/contratos/${contratoId}/documentos`),
   documentoTexto: (contratoId: number, tipo: string) => lerTexto(caminhoDocumento(contratoId, tipo)),
   conexao: (contratoId: number) => autenticado<Conexao>('GET', `/v1/contratos/${contratoId}/conexao`),

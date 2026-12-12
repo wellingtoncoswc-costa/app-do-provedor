@@ -129,7 +129,7 @@ export default function Inicio() {
         </Cartao>
 
         <Text style={{ fontFamily: fontes.titulo, fontSize: 16, color: cores.navy900, marginHorizontal: 20, marginTop: 20, marginBottom: 10 }}>Atalhos</Text>
-        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 24 }}>
+        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 10 }}>
           {ATALHOS.map((a) => (
             <Pressable
               key={a.titulo}
@@ -142,6 +142,18 @@ export default function Inicio() {
             </Pressable>
           ))}
         </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/velocidade')}
+          style={{ marginHorizontal: 16, marginBottom: 24, minHeight: 64, backgroundColor: cores.surface, borderRadius: raio.lg, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 }}
+        >
+          <Icone nome="velocidade" cor={cores.primary} tamanho={26} />
+          <View style={{ flex: 1 }}>
+            <Text style={[s.texto, s.forte, { fontSize: 15 }]}>Teste de velocidade</Text>
+            <Text style={s.textoMudo}>Meça sua conexão e veja o histórico</Text>
+          </View>
+          <Icone nome="seta" cor={cores.textMuted} tamanho={18} />
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );

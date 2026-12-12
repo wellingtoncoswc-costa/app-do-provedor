@@ -12,6 +12,15 @@ export function useAparelhos() {
   return useQuery({ queryKey: ['aparelhos'], queryFn: () => api.aparelhos(), staleTime: 0 });
 }
 
+export function useVelocidades() {
+  const contratoId = useSessao((e) => e.contratoId);
+  return useQuery({
+    queryKey: ['velocidades', contratoId],
+    queryFn: () => api.velocidades(contratoId as number),
+    enabled: contratoId !== null,
+  });
+}
+
 export function useCentral() {
   return useQuery({ queryKey: ['notificacoes'], queryFn: () => api.notificacoes(), staleTime: 0 }); // atualizada pelo push recebido e ao abrir a tela
 }
