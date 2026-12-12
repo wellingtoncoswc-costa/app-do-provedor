@@ -90,7 +90,7 @@ Levantamento no SGP real em 2026-12-10 (ADR-0013, `docs/08`). Decisões do Welli
 
 ## T12 — gestão de assinantes no painel (recorte 1; PR do BFF, depois AbbyChat)
 Plano em `docs/superpowers/plans/2026-12-10-t12-gestao-de-assinantes.md` (local). Cobre RF-080, RF-083 (aparelhos), RF-084 e RF-087.
-1. **Nada implantado.** Falta o backend e a tela do AbbyChat (partes B e C do plano) e as chaves (`BFF_ADMIN_KEY`/`APP_ADMIN_KEY`, mesmo valor).
+1. **No ar em 2026-12-11.** BFF (`761a0e3`) e AbbyChat (backend e painel) implantados; chaves `BFF_ADMIN_KEY`/`APP_ADMIN_KEY` iguais. Verificado: sem chave ou chave errada → 401; `/internal/admin/*` pela internet → 404. **Falta:** consultar o próprio CPF no painel (App do Assinante) e conferir que a auditoria grava; a tela nunca foi vista rodando.
 2. **Fora do recorte:** avisos e notificações (RF-081/082, dependem do push T11), auditoria de Wi-Fi (T7), histórico de velocidade (T8), termos (assinatura adiada), métricas (RF-085, quase sem dado) e flags/textos (RF-086, a config do tenant é arquivo).
 3. **Confiança:** o BFF confia no AbbyChat para a identidade do usuário (revalida o perfil de cada ação, mas um AbbyChat comprometido poderia forjá-lo).
 
