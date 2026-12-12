@@ -94,6 +94,9 @@ Plano em `docs/superpowers/plans/2026-12-10-t12-gestao-de-assinantes.md` (local)
 2. **Fora do recorte:** avisos e notificações (RF-081/082, dependem do push T11), auditoria de Wi-Fi (T7), histórico de velocidade (T8), termos (assinatura adiada), métricas (RF-085, quase sem dado) e flags/textos (RF-086, a config do tenant é arquivo).
 3. **Confiança:** o BFF confia no AbbyChat para a identidade do usuário (revalida o perfil de cada ação, mas um AbbyChat comprometido poderia forjá-lo).
 
+## T11 (app) — push e central de notificações
+No código, **nada visto rodando**. Falta: Android com FCM no EAS, **novo build** (módulo nativo `expo-notifications`) e teste num celular (permissão, token, toque abrindo `/faturas` e `/suporte`, central, preferências, contador no sino). Sair e a exclusão de dados tiram o token do servidor; sem permissão de notificação o app funciona e a central continua listando. O ícone e a cor do push do Android usam os padrões do plugin (sem ícone próprio da marca ainda).
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 

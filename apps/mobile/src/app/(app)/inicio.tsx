@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useConexao, useContratoAtual, useFaturas } from '../../api/hooks';
+import { useCentral, useConexao, useContratoAtual, useFaturas } from '../../api/hooks';
 import { Icone, type NomeIcone } from '../../components/Icone';
 import { Botao, Cartao, Selo, s } from '../../components/ui';
 import { formatarData, formatarMoeda, mesReferencia } from '../../lib/format';
@@ -22,6 +22,7 @@ export default function Inicio() {
   const contrato = useContratoAtual();
   const abertas = useFaturas('abertas');
   const conexao = useConexao();
+  const naoLidas = useCentral().data?.nao_lidas ?? 0;
   const suspenso = contrato?.situacao === 'suspenso';
   const proxima = abertas.data?.[0];
   const vencida = proxima ? proxima.vencimento < new Date().toISOString().slice(0, 10) : false;
@@ -41,10 +42,23 @@ export default function Inicio() {
         <View style={{ backgroundColor: cores.navy900, padding: 20, paddingBottom: suspenso ? 20 : 64, gap: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Image source={marca.simbolo} style={{ width: 40, height: 40 }} accessibilityIgnoresInvertColors />
-            <View>
+            <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: fontes.texto, fontSize: 13, color: '#B9C8DD' }}>Olá,</Text>
               <Text style={{ fontFamily: fontes.titulo, fontSize: 18, color: '#FFFFFF' }}>{nome}</Text>
             </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={naoLidas > 0 ? `Notificações, ${naoLidas} não lidas` : 'Notificações'}
+              onPress={() => router.push('/notificacoes')}
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Icone nome="sino" cor="#FFFFFF" />
+              {naoLidas > 0 && (
+                <View style={{ position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: cores.brandGreen, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ fontFamily: fontes.textoForte, fontSize: 11, color: cores.navy900 }}>{naoLidas > 9 ? '9+' : naoLidas}</Text>
+                </View>
+              )}
+            </Pressable>
           </View>
           <Pressable
             accessibilityRole="button"

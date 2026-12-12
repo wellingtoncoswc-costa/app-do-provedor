@@ -12,6 +12,14 @@ export function useAparelhos() {
   return useQuery({ queryKey: ['aparelhos'], queryFn: () => api.aparelhos(), staleTime: 0 });
 }
 
+export function useCentral() {
+  return useQuery({ queryKey: ['notificacoes'], queryFn: () => api.notificacoes(), staleTime: 0, refetchInterval: 60_000 });
+}
+
+export function usePreferencias() {
+  return useQuery({ queryKey: ['preferencias'], queryFn: () => api.preferencias(), staleTime: 0 });
+}
+
 export function useFaturas(situacao: 'abertas' | 'pagas') {
   const contratoId = useSessao((e) => e.contratoId);
   return useQuery({

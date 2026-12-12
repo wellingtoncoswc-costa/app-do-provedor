@@ -25,4 +25,5 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 | RF-047, RF-048 | RN-49 | UC-12 | OB-01 | — |
 | RF-080 a RF-087 | RN-80 a RN-84, RN-62 | UC-11, UC-13 | OB-01 | T12 (recorte 1, ADR-0005 emendado): RF-080, RF-083 (aparelhos), RF-084, RF-087 em `test_admin_api` e nos testes do AbbyChat; RF-081, 082, 085, 086 dependem de T11/T7/T8 |
 | RF-050, RF-052, RF-053 | RN-50, RN-52 | — | — | `test_chat_api.py`, `test_chat_adaptadores.py` (BFF); AbbyChat: `test_app_chat.py`. Tela do app: T6a parte C. RF-051 (mídia) e RF-054 (push): T6b/T6c |
+| RF-054, RF-060, RF-061, RF-064, RF-065 | RN-60, RN-61, RN-63 | — | OB-01 | T11 (app): `destino.test.ts`; telas `notificacoes.tsx` e `preferencias-notificacoes.tsx`, registro do token em `usePush.ts`. BFF: ver a linha do PR do BFF. RF-062/063: fora do recorte |
 | RF-051 | RN-51 | — | — | `test_chat_midia_dominio.py`, `test_chat_midia_adaptador.py`, `test_chat_anexos_api.py` (BFF); AbbyChat: `test_app_chat_midia.py`. Tela do app: T6b parte C |

@@ -7,7 +7,7 @@ import { File } from 'expo-file-system';
 import { type ArquivoLocal, extensaoDoMime } from '../chat/anexos';
 import { pastaAnexos, pastaDocumentos } from '../chat/cache';
 import { idAparelho, lerRefresh, nomeAparelho, useSessao } from '../session/store';
-import type { Aparelho, Conexao, Contrato, Documentos, Fatura, IniciarSaida, Pix, SessaoSaida, Tokens } from './tipos';
+import type { Aparelho, Central, Conexao, Contrato, Documentos, Fatura, IniciarSaida, Pix, Preferencias, SessaoSaida, Tokens } from './tipos';
 import { ErroApi } from './tipos';
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiUrl?: string; tenantId?: string };
@@ -141,6 +141,14 @@ export const caminhoDocumento = (contratoId: number, tipo: string) =>
   `/v1/contratos/${contratoId}/documentos/${encodeURIComponent(tipo)}`;
 
 export const api = {
+  registrarPush: (token: string, plataforma: 'android' | 'ios') =>
+    autenticado<void>('PUT', '/v1/push/token', { token, plataforma }),
+  removerPush: () => autenticado<void>('DELETE', '/v1/push/token'),
+  notificacoes: () => autenticado<Central>('GET', '/v1/notificacoes'),
+  marcarLidas: (corpo: { ids?: string[]; todas?: boolean }) =>
+    autenticado<void>('POST', '/v1/notificacoes/lidas', corpo),
+  preferencias: () => autenticado<Preferencias>('GET', '/v1/notificacoes/preferencias'),
+  definirPreferencias: (p: Preferencias) => autenticado<Preferencias>('PUT', '/v1/notificacoes/preferencias', p),
   iniciar: (documento: string) => bruto<IniciarSaida>('POST', '/v1/auth/iniciar', { documento }),
   enviarCodigo: (desafio: string, contatoId: number) =>
     bruto<void>('POST', '/v1/auth/enviar-codigo', { desafio, contato_id: contatoId }),
