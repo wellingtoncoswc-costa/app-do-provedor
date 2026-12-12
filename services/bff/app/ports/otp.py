@@ -22,6 +22,20 @@ class KeyValueStore(Protocol):
 
     async def delete(self, chave: str) -> None: ...
 
+    async def sadd(self, chave: str, membro: str, ttl_segundos: int | None = None) -> None: ...
+
+    async def smembers(self, chave: str) -> frozenset[str]: ...
+
+    async def srem(self, chave: str, membro: str) -> None: ...
+
+    async def lpush(self, chave: str, valor: str, limite: int, ttl_segundos: int) -> None:
+        """Põe no começo da lista, mantém só os `limite` mais recentes e renova a validade (atômico no Redis)."""
+        ...
+
+    async def lrange(self, chave: str) -> list[str]:
+        """A lista inteira, do mais recente para o mais antigo."""
+        ...
+
 
 class CanalNaoSuportado(Exception):
     """O canal do contato não tem envio de OTP configurado (ex.: e-mail sem SMTP)."""

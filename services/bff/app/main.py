@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.admin_routes import router as admin_router
 from app.api.chat_routes import router as chat_router
+from app.api.notificacoes_routes import router as notificacoes_router
 from app.api.routes import router
 from app.config import Settings, carregar_tenants
 from app.container import Container
@@ -38,6 +39,7 @@ def criar_app(container: Container | None = None) -> FastAPI:
     app.state.container = container
     app.include_router(router)
     app.include_router(chat_router)
+    app.include_router(notificacoes_router)
     app.include_router(admin_router)
 
     @app.api_route("/saude", methods=["GET", "HEAD"], include_in_schema=False)

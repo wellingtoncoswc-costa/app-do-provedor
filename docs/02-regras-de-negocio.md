@@ -78,7 +78,7 @@ Cada regra tem identificador fixo. Regras marcadas **[PENDENTE]** dependem de um
 | ID | Regra |
 |---|---|
 | RN-60 | O push de "fatura gerada" sai quando o SGP disponibiliza a fatura. |
-| RN-61 | Lembretes de vencimento em D-3 e D0, apenas para faturas em aberto e sem recorrência ativa. **[confirmar datas]** |
+| RN-61 | Lembretes de vencimento em D-3 e D0, apenas para faturas em aberto e sem recorrência ativa. D-3 e D0, uma varredura diária às 9h (Brasília), confirmado em 2026-12-11. A condição "sem recorrência ativa" só vale quando o cartão recorrente existir; até lá todo assinante com fatura aberta recebe. |
 | RN-62 | Avisos de manutenção ou falha massiva são segmentados por região/POP/OLT/caixa, conforme o cadastro do contrato. A fonte da verdade é o **módulo de Manutenção do SGP** (escopo por POP, NAS, AP, fonte, switch, OLT, PON ou CTO). O painel do AbbyChat cadastra e edita pela API do SGP (RN-80); o app exibe os avisos do SGP (`Avisos - Listar`). O push é segmentado pelo mapa contrato → ONU → PON/CTO, mantido em cache no BFF. |
 | RN-63 | Notificações financeiras e de segurança não podem ser desativadas; as de marketing ou avisos gerais podem. |
 

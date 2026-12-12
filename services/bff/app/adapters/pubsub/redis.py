@@ -12,8 +12,8 @@ class RedisPubsub:
     def __init__(self, url: str) -> None:
         self._r: Redis = Redis.from_url(url, decode_responses=True)
 
-    async def publicar(self, canal: str, mensagem: str) -> None:
-        await self._r.publish(canal, mensagem)
+    async def publicar(self, canal: str, mensagem: str) -> int:
+        return int(await self._r.publish(canal, mensagem))
 
     @asynccontextmanager
     async def assinar(self, canal: str) -> AsyncIterator[AsyncIterator[str]]:
