@@ -98,11 +98,16 @@ Plano em `docs/superpowers/plans/2026-12-10-t12-gestao-de-assinantes.md` (local)
 Pronto no código, **nada implantado**. Entregue: registro do token Expo por aparelho, central de notificações no Redis (50 itens, 90 dias), preferências (só `avisos_gerais` e `marketing` podem ser desativadas, RN-63), push de nova resposta do chat (RF-054, no máximo 1 a cada 5 min e só com o chat fechado), job diário de lembretes (RF-060/061: fatura gerada, D-3, D0), exclusão de dados apaga tudo (RN-31), aparelho revogado deixa de receber.
 Falta:
 1. **Android:** projeto Firebase, `google-services.json` e **chave FCM v1 no EAS** (`eas credentials`). iOS: chave APNs, que depende da conta Apple (T5).
-2. Implantar o BFF e **instalar o cron** das 9h (roteiro em `docs/deploy-producao.md`).
+2. Implantar o BFF e **instalar o cron** das 9h e das 15h (roteiro em `docs/deploy-producao.md`).
 3. **Novo build do EAS** (módulo nativo `expo-notifications`) e teste num celular: permissão, token chegando ao BFF, push do chat com o app fechado, toque abrindo a tela certa, central e preferências. Nada disso foi visto rodando.
 4. Limitações: na **primeira** varredura de cada documento só se grava a base (quem ganhar fatura entre o registro do token e essa varredura não recebe "nova fatura"); "sem recorrência ativa" (RN-61) adiada até existir cartão recorrente; fatura "gerada" é a primeira vez que o job a vê (o SGP não informa a data de emissão); sem limite de requisições nas rotas de push (exigem sessão e o `PUT` é idempotente).
 5. **Resolvido no code review:** o push financeiro recusado pelo Expo entra numa fila e é reenviado pelas varreduras seguintes (por até 12 h; por isso o cron roda às 9h **e às 15h**); a central usa lista e conjunto atômicos do Redis (sem perder gravação simultânea); as marcas de "já avisado" são apagadas na exclusão de dados; as chaves por documento usam o hash do CPF. **Ainda guardam o CPF:** só o índice `docs` e a fila `pendentes` (o job precisa dele para consultar o SGP). **Limite:** um push de chat recusado pelo Expo não é reenviado (uma notificação de horas atrás não ajuda).
 6. Fora do recorte: RF-062 (pagamento confirmado, exige polling frequente do SGP) e RF-063 (manutenção, vem com os avisos do painel).
+
+## T11 (app) — push e central de notificações
+No código, **nada visto rodando**. Falta: Android com FCM no EAS, **novo build** (módulo nativo `expo-notifications`) e teste num celular (permissão, token, toque abrindo `/faturas` e `/suporte`, central, preferências, contador no sino). Sair e a exclusão de dados tiram o token do servidor; sem permissão de notificação o app funciona e a central continua listando. O ícone e a cor do push do Android usam os padrões do plugin (sem ícone próprio da marca ainda).
+
+Resolvido no code review do app: o diálogo do sistema só aparece depois de uma explicação ("Agora não" é lembrado e as preferências têm o botão "Ativar notificações"); preferências otimistas; todo `sair()` da sessão tira o token de push (até 3 s de espera; sem rede o token fica no servidor até a família expirar, e o BFF já ignora famílias revogadas); toque no push marca a notificação como lida e não se repete após novo login; sem banner de push por cima da própria central. **Ainda aberto:** nada disso foi visto rodando num celular.
 
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.

@@ -54,6 +54,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-font',
     'expo-local-authentication',
+    ['expo-notifications', { defaultChannel: 'default', color: '#062A55' }],
     [
       'expo-image-picker',
       {

@@ -3,6 +3,18 @@
 export type ContatoOpcao = { id: number; tipo: 'whatsapp' | 'celular' | 'email'; mascarado: string };
 export type IniciarSaida = { desafio: string; contatos: ContatoOpcao[] };
 
+export type Notificacao = {
+  id: string;
+  categoria: string;
+  titulo: string;
+  corpo: string;
+  criada_em: number;
+  lida: boolean;
+  destino: string;
+};
+export type Central = { itens: Notificacao[]; nao_lidas: number };
+export type Preferencias = Record<string, boolean>;
+
 export type Tokens = { access_token: string; refresh_token: string; expira_em: number };
 
 export type Contrato = {

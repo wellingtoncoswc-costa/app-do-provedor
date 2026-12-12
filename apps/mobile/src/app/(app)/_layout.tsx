@@ -1,6 +1,7 @@
 import { Redirect, Tabs } from 'expo-router';
 
 import { Icone, type NomeIcone } from '../../components/Icone';
+import { usePush } from '../../notificacoes/usePush';
 import { useSessao } from '../../session/store';
 import { cores, fontes } from '../../theme';
 
@@ -16,7 +17,12 @@ export default function LayoutApp() {
   const { accessToken, contratoId } = useSessao();
   if (!accessToken) return <Redirect href="/login" />;
   if (contratoId === null) return <Redirect href="/contratos" />;
+  return <Abas />;
+}
 
+/** Só existe com sessão e contrato: é aqui que o app registra o push (hooks não podem ficar depois de um `return`). */
+function Abas() {
+  usePush();
   return (
     <Tabs
       screenOptions={{
