@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "444179972701",
+    "project_id": "vips-fibra-cliente",
+    "storage_bucket": "vips-fibra-cliente.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:444179972701:android:ccaa16271596517437c3b4",
+        "android_client_info": {
+          "package_name": "br.com.vipsfibra.cliente"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBrN8SBTCa_VLUofYc_BFNNprJnBfTVz20"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

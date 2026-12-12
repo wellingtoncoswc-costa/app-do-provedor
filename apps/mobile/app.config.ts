@@ -24,6 +24,10 @@ type Tenant = {
 
 const tenantId = process.env.TENANT ?? 'vips-fibra';
 const pasta = `./tenants/${tenantId}`;
+// Push no Android (FCM): o arquivo do Firebase só tem identificadores públicos e vai no repositório. Sem ele o app
+// compila e roda, mas não obtém token de push no Android. A chave secreta da conta de serviço fica só no EAS.
+const googleServices = `${pasta}/google-services.json`;
+const temGoogleServices = fs.existsSync(path.join(__dirname, googleServices));
 const tenant: Tenant = JSON.parse(fs.readFileSync(path.join(__dirname, pasta, 'tenant.json'), 'utf8'));
 const producao = process.env.APP_ENV === 'production';
 
@@ -50,6 +54,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: tenant.bundleId,
     adaptiveIcon: { foregroundImage: `${pasta}/adaptive-foreground.png`, backgroundColor: tenant.corFundoIcone },
+    ...(temGoogleServices ? { googleServicesFile: googleServices } : {}),
   },
   plugins: [
     'expo-router',
