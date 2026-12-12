@@ -9,6 +9,7 @@
     "development": "http://localhost:8000",
     "production": "https://api-app.vipsfibra.com.br"
   },
+  "speedtestUrl": "https://teste.vipsfibra.com.br/speedtest",
   "contatoWhatsApp": "[WHATSAPP-DA-VIPS]",
   "easProjectId": "0239c682-5ffe-4187-8d8d-eb779778092f"
 }

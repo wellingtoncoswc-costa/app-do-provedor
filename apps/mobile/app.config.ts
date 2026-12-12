@@ -16,6 +16,8 @@ type Tenant = {
   corFundoIcone: string;
   apiUrl: { development: string; production: string };
   contatoWhatsApp: string;
+  /** Base do servidor de teste de velocidade do provedor (arquivos HTTP no padrão Speedtest). */
+  speedtestUrl?: string;
   /** ID do projeto no EAS (o `eas init` não grava em app.config.ts dinâmico: copie para cá). */
   easProjectId?: string;
 };
@@ -74,6 +76,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     tenantId: tenant.id,
     apiUrl,
     contatoWhatsApp: tenant.contatoWhatsApp,
+    speedtestUrl: tenant.speedtestUrl,
     ...(tenant.easProjectId ? { eas: { projectId: tenant.easProjectId } } : {}),
   },
 });
