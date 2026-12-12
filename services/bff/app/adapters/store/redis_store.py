@@ -25,3 +25,12 @@ class RedisStore:
 
     async def delete(self, chave: str) -> None:
         await self._r.delete(chave)
+
+    async def sadd(self, chave: str, membro: str) -> None:
+        await self._r.sadd(chave, membro)
+
+    async def smembers(self, chave: str) -> set[str]:
+        return {str(m) for m in await self._r.smembers(chave)}
+
+    async def srem(self, chave: str, membro: str) -> None:
+        await self._r.srem(chave, membro)

@@ -8,6 +8,7 @@ class MemoryStore:
 
     def __init__(self) -> None:
         self._dados: dict[str, tuple[str, float]] = {}
+        self._conjuntos: dict[str, set[str]] = {}
 
     def _vivo(self, chave: str) -> str | None:
         item = self._dados.get(chave)
@@ -36,3 +37,12 @@ class MemoryStore:
 
     async def delete(self, chave: str) -> None:
         self._dados.pop(chave, None)
+
+    async def sadd(self, chave: str, membro: str) -> None:
+        self._conjuntos.setdefault(chave, set()).add(membro)
+
+    async def smembers(self, chave: str) -> set[str]:
+        return set(self._conjuntos.get(chave, ()))
+
+    async def srem(self, chave: str, membro: str) -> None:
+        self._conjuntos.get(chave, set()).discard(membro)
