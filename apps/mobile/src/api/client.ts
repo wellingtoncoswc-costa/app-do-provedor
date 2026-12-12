@@ -48,7 +48,7 @@ export async function renovarSessao(): Promise<boolean> {
       await useSessao.getState().atualizarTokens(t);
       return true;
     } catch {
-      await useSessao.getState().sair();
+      await useSessao.getState().sair(true); // refresh recusado: a sessão já não vale no servidor
       return false;
     } finally {
       renovando = null;

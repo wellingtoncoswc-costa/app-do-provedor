@@ -1,4 +1,4 @@
-import { limparDadosLocais, useSessao } from './store';
+import { aoSairAvisar, limparDadosLocais, useSessao } from './store';
 
 const mockApagadas: string[] = [];
 const mockLimparCache = jest.fn();
@@ -21,7 +21,7 @@ describe('limparDadosLocais (RF-009 / RN-31)', () => {
       contratos: [{ id: 7, situacao: 'ativo', plano: 'x', endereco: null }],
     });
     await limparDadosLocais();
-    expect([...mockApagadas].sort()).toEqual(['abby.aparelho', 'abby.biometria', 'abby.contrato', 'abby.refresh']);
+    expect([...mockApagadas].sort()).toEqual(['abby.aparelho', 'abby.biometria', 'abby.contrato', 'abby.push-recusado', 'abby.refresh']);
     const e = useSessao.getState();
     expect([e.accessToken, e.nome, e.contratoId, e.contratos]).toEqual([null, null, null, []]);
   });
@@ -41,5 +41,38 @@ describe('anexos baixados do chat no cache do aparelho', () => {
   it('sair() também apaga o cache de anexos (outra pessoa pode usar o aparelho)', async () => {
     await useSessao.getState().sair();
     expect(mockLimparCache).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sair() avisa o servidor (token de push)', () => {
+  afterEach(() => {
+    aoSairAvisar(null);
+    jest.useRealTimers();
+  });
+
+  it('chama o aviso antes de limpar a sessão; semServidor pula o aviso', async () => {
+    const aviso = jest.fn().mockResolvedValue(undefined);
+    aoSairAvisar(aviso);
+    await useSessao.getState().sair();
+    expect(aviso).toHaveBeenCalledTimes(1);
+    await useSessao.getState().sair(true);
+    expect(aviso).toHaveBeenCalledTimes(1);
+  });
+
+  it('falha do aviso não impede de sair', async () => {
+    aoSairAvisar(() => Promise.reject(new Error('sem rede')));
+    useSessao.setState({ accessToken: 'tok' });
+    await useSessao.getState().sair();
+    expect(useSessao.getState().accessToken).toBeNull();
+  });
+
+  it('aviso que não responde trava no máximo 3 s', async () => {
+    jest.useFakeTimers();
+    aoSairAvisar(() => new Promise<void>(() => undefined));
+    useSessao.setState({ accessToken: 'tok' });
+    const fim = useSessao.getState().sair();
+    await jest.advanceTimersByTimeAsync(3000);
+    await fim;
+    expect(useSessao.getState().accessToken).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 /** Central de notificações (RF-064): histórico guardado no servidor, com toque que leva à tela do assunto. */
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,11 +10,17 @@ import { useCentral } from '../api/hooks';
 import type { Notificacao } from '../api/tipos';
 import { Aviso, Botao, Cabecalho, s } from '../components/ui';
 import { destinoDaNotificacao, quando, rotaDoDestino } from '../notificacoes/destino';
+import { definirNaCentral } from '../notificacoes/usePush';
 import { cores, fontes, raio } from '../theme';
 
 export default function Notificacoes() {
   const cliente = useQueryClient();
   const central = useCentral();
+
+  useEffect(() => {
+    definirNaCentral(true);
+    return () => definirNaCentral(false);
+  }, []);
 
   async function abrir(n: Notificacao) {
     if (!n.lida) {

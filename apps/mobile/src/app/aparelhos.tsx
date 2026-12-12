@@ -29,7 +29,7 @@ export default function Aparelhos() {
     try {
       await api.revogarAparelho(a.id);
       if (a.atual) {
-        await sair();
+        await sair(true); // o servidor acabou de revogar este aparelho
         router.replace('/login');
         return;
       }

@@ -1,12 +1,14 @@
 /** Preferências de notificação (RF-065, RN-63): só as categorias opcionais podem ser desativadas. */
-import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { ActivityIndicator, ScrollView, Switch, Text, View } from 'react-native';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, AppState, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, mensagemDeErro } from '../api/client';
 import { usePreferencias } from '../api/hooks';
-import { Aviso, Cabecalho, s } from '../components/ui';
+import type { Preferencias } from '../api/tipos';
+import { Aviso, Botao, Cabecalho, s } from '../components/ui';
+import { ativarNotificacoes, statusPush, type StatusPush } from '../notificacoes/usePush';
 import { cores, raio } from '../theme';
 
 const CATEGORIAS: { id: string; titulo: string }[] = [
@@ -18,21 +20,49 @@ export default function PreferenciasNotificacoes() {
   const cliente = useQueryClient();
   const prefs = usePreferencias();
   const [erro, setErro] = useState<string | null>(null);
+  const [status, setStatus] = useState<StatusPush | null>(null);
 
-  async function alternar(id: string, valor: boolean) {
-    setErro(null);
-    try {
-      cliente.setQueryData(['preferencias'], await api.definirPreferencias({ [id]: valor }));
-    } catch (e) {
+  const atualizarStatus = useCallback(() => {
+    statusPush().then(setStatus).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    atualizarStatus();
+    const sub = AppState.addEventListener('change', (e) => e === 'active' && atualizarStatus());
+    return () => sub.remove();
+  }, [atualizarStatus]);
+
+  // Otimista: a chave muda na hora; falhou, volta ao valor anterior. `scope` enfileira as trocas (a última vale).
+  const alternar = useMutation({
+    scope: { id: 'preferencias' },
+    mutationFn: (v: { id: string; valor: boolean }) => api.definirPreferencias({ [v.id]: v.valor }),
+    onMutate: async (v) => {
+      setErro(null);
+      await cliente.cancelQueries({ queryKey: ['preferencias'] });
+      const antes = cliente.getQueryData<Preferencias>(['preferencias']);
+      cliente.setQueryData<Preferencias>(['preferencias'], { ...antes, [v.id]: v.valor });
+      return { antes };
+    },
+    onError: (e, _v, ctx) => {
+      cliente.setQueryData(['preferencias'], ctx?.antes);
       setErro(mensagemDeErro(e));
-    }
-  }
+    },
+    onSettled: () => cliente.invalidateQueries({ queryKey: ['preferencias'] }),
+  });
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: cores.surface }}>
       <Cabecalho titulo="Preferências" />
       <ScrollView style={{ backgroundColor: cores.background }} contentContainerStyle={{ padding: 16, gap: 12 }}>
         {erro && <Aviso texto={erro} tipo="erro" />}
+        {status && status !== 'ativo' && (
+          <View style={{ gap: 8 }}>
+            <Aviso texto="As notificações estão desligadas neste aparelho. Você não recebe avisos de fatura nem respostas do suporte fora do app." />
+            <Botao
+              titulo={status === 'negado' ? 'Abrir ajustes do aparelho' : 'Ativar notificações'}
+              onPress={() => void ativarNotificacoes().finally(atualizarStatus)}
+            />
+          </View>
+        )}
         {prefs.isPending && <ActivityIndicator accessibilityLabel="Carregando preferências" color={cores.primary} />}
         {prefs.isError && <Aviso texto={mensagemDeErro(prefs.error)} tipo="erro" />}
         {prefs.data && (
@@ -46,7 +76,7 @@ export default function PreferenciasNotificacoes() {
                 <Switch
                   accessibilityLabel={c.titulo}
                   value={prefs.data[c.id] ?? true}
-                  onValueChange={(v) => void alternar(c.id, v)}
+                  onValueChange={(valor) => alternar.mutate({ id: c.id, valor })}
                 />
               </View>
             ))}

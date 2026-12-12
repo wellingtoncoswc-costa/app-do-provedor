@@ -3,7 +3,6 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAparelhos } from '../../api/hooks';
-import { sairRemovendoPush } from '../../notificacoes/usePush';
 import { Icone } from '../../components/Icone';
 import { s } from '../../components/ui';
 import { useSessao } from '../../session/store';
@@ -24,7 +23,7 @@ function Linha({ titulo, detalhe, onPress, ultima }: { titulo: string; detalhe?:
 }
 
 export default function Conta() {
-  const { nome, contratos } = useSessao();
+  const { nome, contratos, sair } = useSessao();
   const aparelhos = useAparelhos();
   const iniciais = (nome ?? '').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('');
 
@@ -60,7 +59,7 @@ export default function Conta() {
         </View>
         <Pressable
           accessibilityRole="button"
-          onPress={async () => { await sairRemovendoPush(); router.replace('/login'); }}
+          onPress={async () => { await sair(); router.replace('/login'); }}
           style={{ marginTop: 8, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
         >
           <Text style={[s.texto, s.forte, { color: cores.dangerText, fontSize: 15 }]}>Sair</Text>

@@ -15,6 +15,7 @@ const CHAVE_REFRESH = 'abby.refresh';
 const CHAVE_APARELHO = 'abby.aparelho';
 const CHAVE_CONTRATO = 'abby.contrato';
 const CHAVE_BIOMETRIA = 'abby.biometria';
+export const CHAVE_PUSH_RECUSADO = 'abby.push-recusado'; // o assinante disse "agora não" ao aviso antes do diálogo do sistema
 
 type Estado = {
   pronto: boolean;
@@ -25,9 +26,30 @@ type Estado = {
   iniciarSessao: (s: SessaoSaida) => Promise<void>;
   atualizarTokens: (t: Tokens) => Promise<void>;
   escolherContrato: (id: number) => Promise<void>;
-  sair: () => Promise<void>;
+  /** `semServidor`: a sessão já morreu no servidor (revogada/expirada), não há o que avisar a ele. */
+  sair: (semServidor?: boolean) => Promise<void>;
   marcarPronto: () => void;
 };
+
+type AoSair = () => Promise<void>;
+let aoSair: AoSair | null = null;
+/** Quem precisa avisar o servidor antes de a sessão acabar (ex.: tirar o token de push). Evita ciclo de import. */
+export function aoSairAvisar(fn: AoSair | null): void {
+  aoSair = fn;
+}
+
+/** Espera `fn`, mas no máximo 3 s: sem rede, sair do app não pode travar. */
+async function comLimite(fn: AoSair): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limite = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, 3000);
+  });
+  try {
+    await Promise.race([fn().catch(() => undefined), limite]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export const useSessao = create<Estado>((set) => ({
   pronto: false,
@@ -49,7 +71,8 @@ export const useSessao = create<Estado>((set) => ({
     await SecureStore.setItemAsync(CHAVE_CONTRATO, String(id)); // RN-05: lembra o último contrato
     set({ contratoId: id });
   },
-  sair: async () => {
+  sair: async (semServidor = false) => {
+    if (!semServidor && aoSair) await comLimite(aoSair);
     await SecureStore.deleteItemAsync(CHAVE_REFRESH);
     limparCacheAnexos();
     set({ accessToken: null, nome: null, contratos: [], contratoId: null });
@@ -62,7 +85,7 @@ export const useSessao = create<Estado>((set) => ({
  * preferência de biometria) e zera a sessão em memória. `sair()` não faz isso: só apaga o refresh.
  */
 export async function limparDadosLocais(): Promise<void> {
-  await Promise.all([CHAVE_REFRESH, CHAVE_APARELHO, CHAVE_CONTRATO, CHAVE_BIOMETRIA].map((k) => SecureStore.deleteItemAsync(k)));
+  await Promise.all([CHAVE_REFRESH, CHAVE_APARELHO, CHAVE_CONTRATO, CHAVE_BIOMETRIA, CHAVE_PUSH_RECUSADO].map((k) => SecureStore.deleteItemAsync(k)));
   limparCacheAnexos(); // fotos, PDFs e áudios do chat baixados para o cache também são dados do app
   useSessao.setState({ accessToken: null, nome: null, contratos: [], contratoId: null });
 }
