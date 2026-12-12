@@ -76,8 +76,9 @@ class ChatService:
         self._exigir(documento)
         return await self._backend.baixar_anexo(documento, mensagem_id, indice)
 
-    async def sinalizar(self, tenant: str, documento: str) -> None:
-        await self._pubsub.publicar(canal(tenant, documento), "nova")
+    async def sinalizar(self, tenant: str, documento: str) -> int:
+        """Publica o sinal e devolve quantas conexões abertas do app o receberam."""
+        return await self._pubsub.publicar(canal(tenant, documento), "nova")
 
     def assinar(self, tenant: str, documento: str) -> AbstractAsyncContextManager[AsyncIterator[str]]:
         return self._pubsub.assinar(canal(tenant, documento))

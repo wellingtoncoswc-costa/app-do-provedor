@@ -1,5 +1,6 @@
 """Chat do app (T6a): REST, sinal interno do AbbyChat e WebSocket. Texto e CPF nunca em log."""
 
+import asyncio
 import hashlib
 import io
 import json
@@ -22,7 +23,7 @@ from app.main import criar_app
 from app.observabilidade import FormatadorJson
 from app.ports.chat import ChatIndisponivel
 from app.services import auth as auth_mod
-from tests.fakes import CPF_ATIVO, FakeErp
+from tests.fakes import CPF_ATIVO, FakeErp, FakePush
 
 TENANTS = {"vips-fibra": TenantConfig("vips-fibra", "Vip's", "https://sgp.invalid", "app", "tok")}
 H = {"X-Tenant": "vips-fibra"}
@@ -54,7 +55,7 @@ def _sem_limite_de_envios(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(auth_mod, "MAX_ENVIOS", 1000)
 
 
-def _montar(**cfg: Any) -> tuple[Any, ChatFalso, MemoriaPubsub, DevOtpSender]:
+def _montar(push: Any = None, **cfg: Any) -> tuple[Any, ChatFalso, MemoriaPubsub, DevOtpSender]:
     base: dict[str, Any] = {
         "redis_url": None,
         "sentry_dsn": None,
@@ -74,6 +75,7 @@ def _montar(**cfg: Any) -> tuple[Any, ChatFalso, MemoriaPubsub, DevOtpSender]:
         erps={"vips-fibra": FakeErp()},
         chat_backend=chat,
         pubsub=ps,
+        push=push,
     )
     return criar_app(container), chat, ps, sender
 
@@ -260,9 +262,9 @@ def test_sinal_interno_valida_o_documento_e_publica_so_um_sinal(caplog: pytest.L
     publicados: list[tuple[str, str]] = []
     original = ps.publicar
 
-    async def espiar(canal: str, mensagem: str) -> None:
+    async def espiar(canal: str, mensagem: str) -> int:
         publicados.append((canal, mensagem))
-        await original(canal, mensagem)
+        return await original(canal, mensagem)
 
     ps.publicar = espiar  # type: ignore[method-assign]
     with TestClient(app) as c:
@@ -435,3 +437,34 @@ def test_chat_habilitado_exige_url_e_as_duas_chaves() -> None:
             Container.montar(
                 settings, TENANTS, store=MemoryStore(), sender=DevOtpSender(), erps={"vips-fibra": FakeErp()}
             )
+
+
+# ----------------------------------------------------------------------------- push do chat (T11, RF-054)
+TOK = "ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]"
+
+
+def _com_push(c: TestClient, token: str) -> None:
+    r = c.put("/v1/push/token", json={"token": TOK, "plataforma": "android"}, headers=_auth(token))
+    assert r.status_code == 204
+
+
+def test_sinal_sem_ouvinte_manda_push_generico_uma_vez_por_janela() -> None:
+    push = FakePush()
+    app, _, _, sender = _montar(push=push)
+    with TestClient(app) as c:
+        _com_push(c, _entrar(c, sender))
+        h = {"X-Chat-Key": "k-cb"}
+        assert c.post("/internal/chat/saida", json={"cpfcnpj": CPF_ATIVO}, headers=h).status_code == 204
+        assert c.post("/internal/chat/saida", json={"cpfcnpj": CPF_ATIVO}, headers=h).status_code == 204
+    (m,) = push.enviados
+    assert m.dados["destino"] == "suporte" and m.corpo == "Você recebeu uma resposta do suporte."
+
+
+def test_sinal_com_o_chat_aberto_nao_manda_push() -> None:
+    push = FakePush()
+    app, _, ps, sender = _montar(push=push)
+    with TestClient(app) as c:
+        _com_push(c, _entrar(c, sender))
+        ps._filas[_canal("vips-fibra", CPF_ATIVO)].add(asyncio.Queue())  # type: ignore[attr-defined]
+        c.post("/internal/chat/saida", json={"cpfcnpj": CPF_ATIVO}, headers={"X-Chat-Key": "k-cb"})
+    assert push.enviados == []

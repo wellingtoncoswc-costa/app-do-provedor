@@ -160,7 +160,11 @@ async def sinal(
     tenant = entrada.tenant or (next(iter(c.tenants)) if len(c.tenants) == 1 else None)
     if doc is None or tenant not in c.tenants:
         raise HTTPException(422, detail={"codigo": "ENTRADA_INVALIDA"})
-    await c.chat.sinalizar(tenant, doc)
+    ouvintes = await c.chat.sinalizar(tenant, doc)
+    n = c.tenants[tenant].notificacoes
+    # RF-054: com o chat aberto o app já recebeu o sinal; senão avisa por push (sem o texto, ADR-0009), 1 a cada 5 min
+    if ouvintes == 0 and await n.primeira_vez(doc, "chat", 300):
+        await n.notificar(doc, "chat", "Suporte", "Você recebeu uma resposta do suporte.", "suporte")
 
 
 async def _fechar(ws: WebSocket, codigo: int) -> None:
