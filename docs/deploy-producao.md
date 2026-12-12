@@ -118,6 +118,15 @@ API administrativa interna do BFF, usada só pelo módulo "App do Assinante" do 
 4. **Verificar sem criar nada:** `curl -X POST https://api-app.vipsfibra.com.br/internal/admin/aparelhos/consultar` → **404**; pelo contêiner do BFF, chave errada → **401**.
 5. Testar no painel com o **seu** CPF (a consulta fica na auditoria).
 
+## Ligar push e lembretes (T11)
+
+Push do chat, lembretes de fatura (gerada, D-3, D0) e central de notificações. **Sem variável nova**: o Expo Push não pede chave. Ordem:
+
+1. **BFF:** `up -d --build --no-deps bff` com o override de rede, guardando a imagem `:anterior`. As rotas `/v1/push/*` e `/v1/notificacoes*` passam a existir; sem aparelho registrado nada é enviado.
+2. **Testar o job sem avisar clientes:** registre um token de teste do seu próprio aparelho e rode `docker exec abby-assinante-prod-bff-1 /app/.venv/bin/python -m app.jobs.lembretes`. Na **primeira** execução de cada documento o job só grava a base e não envia "nova fatura"; o log deve mostrar `documentos=N erros=0` e nenhum CPF.
+3. **Cron do servidor** (só com a confirmação do Wellington; conferir o fuso com `timedatectl`): `0 9 * * * docker exec abby-assinante-prod-bff-1 /app/.venv/bin/python -m app.jobs.lembretes >> /var/log/abby-lembretes.log 2>&1`.
+4. **Android:** exige a credencial FCM no EAS (ver `docs/pendencias.md`, T11). Sem ela o app não obtém token no Android.
+
 ## Operação
 
 | Tarefa | Comando |

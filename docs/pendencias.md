@@ -94,6 +94,15 @@ Plano em `docs/superpowers/plans/2026-12-10-t12-gestao-de-assinantes.md` (local)
 2. **Fora do recorte:** avisos e notificações (RF-081/082, dependem do push T11), auditoria de Wi-Fi (T7), histórico de velocidade (T8), termos (assinatura adiada), métricas (RF-085, quase sem dado) e flags/textos (RF-086, a config do tenant é arquivo).
 3. **Confiança:** o BFF confia no AbbyChat para a identidade do usuário (revalida o perfil de cada ação, mas um AbbyChat comprometido poderia forjá-lo).
 
+## T11 — push e central de notificações (BFF e app)
+Pronto no código, **nada implantado**. Entregue: registro do token Expo por aparelho, central de notificações no Redis (50 itens, 90 dias), preferências (só `avisos_gerais` e `marketing` podem ser desativadas, RN-63), push de nova resposta do chat (RF-054, no máximo 1 a cada 5 min e só com o chat fechado), job diário de lembretes (RF-060/061: fatura gerada, D-3, D0), exclusão de dados apaga tudo (RN-31), aparelho revogado deixa de receber.
+Falta:
+1. **Android:** projeto Firebase, `google-services.json` e **chave FCM v1 no EAS** (`eas credentials`). iOS: chave APNs, que depende da conta Apple (T5).
+2. Implantar o BFF e **instalar o cron** das 9h (roteiro em `docs/deploy-producao.md`).
+3. **Novo build do EAS** (módulo nativo `expo-notifications`) e teste num celular: permissão, token chegando ao BFF, push do chat com o app fechado, toque abrindo a tela certa, central e preferências. Nada disso foi visto rodando.
+4. Limitações: na **primeira** varredura de cada documento só se grava a base (quem ganhar fatura entre o registro do token e essa varredura não recebe "nova fatura"); "sem recorrência ativa" (RN-61) adiada até existir cartão recorrente; fatura "gerada" é a primeira vez que o job a vê (o SGP não informa a data de emissão); sem limite de requisições nas rotas de push (exigem sessão e o `PUT` é idempotente).
+5. Fora do recorte: RF-062 (pagamento confirmado, exige polling frequente do SGP) e RF-063 (manutenção, vem com os avisos do painel).
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 
