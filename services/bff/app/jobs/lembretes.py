@@ -1,6 +1,6 @@
 """Lembretes de fatura (T11, RF-060 e RF-061): fatura gerada, vence em 3 dias e vence hoje.
 
-Rodado uma vez por dia pelo cron do servidor (9h, Brasília):
+Rodado pelo cron do servidor às 9h e às 15h (Brasília); a segunda execução reenvia o que o Expo recusou na primeira:
     docker exec abby-assinante-prod-bff-1 /app/.venv/bin/python -m app.jobs.lembretes
 Só percorre documentos com aparelho de push ativo, com pausa entre eles (o SGP de produção não tem limite conhecido).
 """
@@ -62,8 +62,10 @@ async def _doc(t: TenantServices, doc: str, hoje: date) -> None:
 async def varrer(c: Container, hoje: date, pausa: float = 0.2) -> dict[str, int]:
     """Uma varredura. Falha num documento é registrada e não interrompe os outros. Falha do SGP antes de qualquer
     marca deixa o documento intacto; push que falha depois da marca não é reenviado (limitação conhecida)."""
-    total = {"documentos": 0, "erros": 0}
+    total = {"documentos": 0, "erros": 0, "reenviados": 0}
     for tid, t in c.tenants.items():
+        # push que o Expo recusou numa execução anterior
+        total["reenviados"] += await t.notificacoes.reenviar_pendentes()
         for doc in await t.notificacoes.documentos_com_push():
             if not await t.notificacoes.tem_push(doc):
                 continue
@@ -88,7 +90,9 @@ async def main() -> int:
         log.warning("Lembretes já em execução ou executados na última hora; nada a fazer")
         return 0
     r = await varrer(c, hoje)
-    log.info("Lembretes concluídos: documentos=%d erros=%d", r["documentos"], r["erros"])
+    log.info(
+        "Lembretes concluídos: documentos=%d erros=%d reenviados=%d", r["documentos"], r["erros"], r["reenviados"]
+    )
     return 1 if r["erros"] else 0
 
 

@@ -113,3 +113,13 @@ async def test_falha_no_meio_da_base_nao_vira_aviso_em_massa_na_proxima(
     n.notificar = original  # type: ignore[method-assign]
     await varrer(c, date(2027, 1, 7), pausa=0)  # base ainda não foi gravada: continua sendo base, sem "nova fatura"
     assert [m.titulo for m in push.enviados] == []
+
+
+async def test_varredura_reenvia_o_push_que_o_expo_recusou(amb: tuple[Container, FakeErp, FakePush]) -> None:
+    c, _, push = amb
+    push.fora = True
+    await varrer(c, date(2027, 1, 7), pausa=0)  # D-3: grava na central, Expo fora
+    assert push.enviados == []
+    push.fora = False
+    r = await varrer(c, date(2027, 1, 7), pausa=0)  # 2ª execução do dia (15h)
+    assert r["reenviados"] == 1 and [m.titulo for m in push.enviados] == ["Fatura vence em 3 dias"]
