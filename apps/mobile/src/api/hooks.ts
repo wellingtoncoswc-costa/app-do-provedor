@@ -13,7 +13,7 @@ export function useAparelhos() {
 }
 
 export function useCentral() {
-  return useQuery({ queryKey: ['notificacoes'], queryFn: () => api.notificacoes(), staleTime: 0, refetchInterval: 60_000 });
+  return useQuery({ queryKey: ['notificacoes'], queryFn: () => api.notificacoes(), staleTime: 0 }); // atualizada pelo push recebido e ao abrir a tela
 }
 
 export function usePreferencias() {

@@ -20,7 +20,8 @@ export default function Notificacoes() {
       await api.marcarLidas({ ids: [n.id] }).catch(() => undefined);
       void cliente.invalidateQueries({ queryKey: ['notificacoes'] });
     }
-    router.push(rotaDoDestino(destinoDaNotificacao({ destino: n.destino })));
+    const rota = rotaDoDestino(destinoDaNotificacao({ destino: n.destino }));
+    if (rota !== '/notificacoes') router.push(rota); // já estamos nela
   }
 
   async function marcarTodas() {

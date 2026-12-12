@@ -97,6 +97,8 @@ Plano em `docs/superpowers/plans/2026-12-10-t12-gestao-de-assinantes.md` (local)
 ## T11 (app) — push e central de notificações
 No código, **nada visto rodando**. Falta: Android com FCM no EAS, **novo build** (módulo nativo `expo-notifications`) e teste num celular (permissão, token, toque abrindo `/faturas` e `/suporte`, central, preferências, contador no sino). Sair e a exclusão de dados tiram o token do servidor; sem permissão de notificação o app funciona e a central continua listando. O ícone e a cor do push do Android usam os padrões do plugin (sem ícone próprio da marca ainda).
 
+Limitações conhecidas do app (code review): o diálogo de permissão aparece ao entrar, sem explicação prévia (decidir se vale uma tela antes); as preferências só mudam depois da resposta do servidor (não são otimistas); sair sem rede deixa o token no servidor até a família expirar (o BFF já ignora famílias revogadas); um push em primeiro plano aparece como banner mesmo na tela de notificações.
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 
