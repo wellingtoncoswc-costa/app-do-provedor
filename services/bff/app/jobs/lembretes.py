@@ -90,9 +90,7 @@ async def main() -> int:
         log.warning("Lembretes já em execução ou executados na última hora; nada a fazer")
         return 0
     r = await varrer(c, hoje)
-    log.info(
-        "Lembretes concluídos: documentos=%d erros=%d reenviados=%d", r["documentos"], r["erros"], r["reenviados"]
-    )
+    log.info("Lembretes concluídos: documentos=%d erros=%d reenviados=%d", r["documentos"], r["erros"], r["reenviados"])
     return 1 if r["erros"] else 0
 
 
