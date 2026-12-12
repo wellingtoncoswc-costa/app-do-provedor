@@ -6,7 +6,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Network from 'expo-network';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, mensagemDeErro } from '../api/client';
@@ -35,6 +35,21 @@ function Numero({ rotulo, valor, unidade }: { rotulo: string; valor: number; uni
   );
 }
 
+/** Em dados móveis o teste gasta o plano do assinante e o resultado nem é salvo (RN-34): pede confirmação. */
+function confirmarDadosMoveis(): Promise<boolean> {
+  return new Promise((resolve) => {
+    Alert.alert(
+      'Você está em dados móveis',
+      'O teste pode usar mais de 1 GB do seu plano de dados e o resultado não será salvo no histórico. Quer continuar?',
+      [
+        { text: 'Cancelar', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Continuar', onPress: () => resolve(true) },
+      ],
+      { cancelable: false },
+    );
+  });
+}
+
 export default function Velocidade() {
   const cliente = useQueryClient();
   const contrato = useContratoAtual();
@@ -47,16 +62,26 @@ export default function Velocidade() {
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const cancelar = useRef<AbortController | null>(null);
+  // A rede pode mudar durante os ~30 s do teste: vale o que ela era no FIM, e qualquer passagem por dados móveis anula.
+  const tipoAtual = useRef(tipoRede);
+  const passouPorMovel = useRef(false);
+  useEffect(() => {
+    tipoAtual.current = tipoRede;
+    if (fase === 'medindo' && redeMovel(tipoRede)) passouPorMovel.current = true;
+  }, [tipoRede, fase]);
 
   useEffect(() => () => cancelar.current?.abort(), []); // sair da tela interrompe a medição
 
   const bloqueio =
     urlSpeedtest === null
       ? 'O teste de velocidade não está disponível neste aplicativo.'
-      : bloqueioDoContrato(contrato?.situacao) ?? (rede.isConnected === false ? 'Sem conexão com a internet.' : null);
+      : bloqueioDoContrato(contrato?.situacao) ??
+        (rede.isConnected === false ? 'Sem conexão com a internet.' : tipoRede === undefined ? 'Verificando a rede…' : null);
 
   async function iniciar() {
     if (urlSpeedtest === null) return;
+    if (redeMovel(tipoRede) && !(await confirmarDadosMoveis())) return;
+    passouPorMovel.current = redeMovel(tipoRede);
     const ctrl = new AbortController();
     cancelar.current = ctrl;
     setFase('medindo');
@@ -69,7 +94,7 @@ export default function Velocidade() {
       setResultado(r);
       setFase('fim');
       const contratoId = useSessao.getState().contratoId;
-      if (deveEnviarAoHistorico(tipoRede) && contratoId !== null) {
+      if (!passouPorMovel.current && deveEnviarAoHistorico(tipoAtual.current) && contratoId !== null) {
         try {
           await api.registrarVelocidade(contratoId, r);
           void cliente.invalidateQueries({ queryKey: ['velocidades'] });
@@ -119,8 +144,8 @@ export default function Velocidade() {
               </>
             )}
             <Text style={s.textoMudo}>
-              O teste usa os dados da sua conexão (algumas centenas de MB em planos rápidos). Para medir sua fibra, use o
-              Wi-Fi do roteador e deixe outros aparelhos parados.
+              O teste usa os dados da sua conexão: de algumas centenas de MB a mais de 1 GB em planos rápidos. Para medir
+              sua fibra, use o Wi-Fi do roteador e deixe outros aparelhos parados.
             </Text>
             <Botao
               titulo={fase === 'fim' || fase === 'erro' ? 'Testar de novo' : 'Iniciar teste'}

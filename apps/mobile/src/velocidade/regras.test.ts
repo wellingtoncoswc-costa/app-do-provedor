@@ -7,6 +7,10 @@ describe('regras do teste de velocidade', () => {
     expect(deveEnviarAoHistorico('CELLULAR')).toBe(false);
     expect(deveEnviarAoHistorico('WIFI')).toBe(true);
     expect(deveEnviarAoHistorico('ETHERNET')).toBe(true);
+    // rede ainda não identificada (ou desconhecida) não prova que é a fibra: não entra no histórico
+    expect(deveEnviarAoHistorico(undefined)).toBe(false);
+    expect(deveEnviarAoHistorico('UNKNOWN')).toBe(false);
+    expect(deveEnviarAoHistorico('NONE')).toBe(false);
   });
 
   it('P-07: contrato suspenso bloqueia o teste', () => {

@@ -115,7 +115,9 @@ Pronto no código, **nada implantado e nunca visto rodando**.
 2. **Implantar o BFF** (rotas `/v1/contratos/{id}/velocidade`; histórico no Redis, 200 itens e 12 meses por contrato, no máximo 10 testes por contrato por hora).
 3. **No aparelho:** 4 conexões × 10 s dão um número plausível (comparar com um medidor conhecido); dados móveis aparecem com o aviso e **não** entram no histórico; contrato suspenso bloqueia; biometria: ativar, cadastrar uma digital nova e ver a sessão cair com a mensagem. O upload mede o progresso do envio e pode superestimar levemente; os números vêm do app (diagnóstico, não prova).
 4. **Fora do recorte:** RF-032 (teste na CPE, depende do ACS, T7), faixa Wi-Fi 2,4/5 GHz (exige localização e código nativo), visão do atendente no AbbyChat (aba no painel, no molde do T12) e a ferramenta `speedtest.history` do agente de IA.
-5. `expo-local-authentication` deixou de ser usado no código (a biometria passou a usar o SecureStore); a dependência e o plugin continuam no `package.json` e no `app.config.ts` e podem sair num ciclo de limpeza.
+5. `expo-local-authentication` deixou de ser usado no código (a biometria passou a usar o SecureStore); a dependência e o plugin continuam no `package.json` e no `app.config.ts`. **Se for removê-los, mantenha o `NSFaceIDUsageDescription` do `infoPlist`**: o `requireAuthentication` do SecureStore precisa dele no iOS.
+6. **Migração da biometria:** quem ativou a biometria na versão anterior (só o sinalizador, sem o valor protegido) cairia como "biometrias alteradas" no primeiro uso. Como nenhum build de loja foi distribuído, não há migração; testadores de builds antigos precisam entrar de novo uma vez.
+7. **Limites conhecidos do teste:** o upload mede o progresso do envio e usa blocos de 4 MB (o `upload.php` do servidor antigo pode ter limite de 8 MB por POST); o app não corrige o custo de ~1 GB de dados em planos rápidos além do aviso e da confirmação em dados móveis.
 
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.

@@ -9,9 +9,9 @@ export function criarTransporte(base: string): Transporte {
   const url = (arquivo: string) => `${base}/${arquivo}?x=${Math.random().toString(36).slice(2)}`;
 
   return {
-    ping: async () => {
+    ping: async (sinal) => {
       const t0 = performance.now();
-      const r = await fetchExpo(url('latency.txt'), { headers: { 'Cache-Control': 'no-cache' } });
+      const r = await fetchExpo(url('latency.txt'), { headers: { 'Cache-Control': 'no-cache' }, signal: sinal });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       await r.text();
       return performance.now() - t0;
@@ -41,10 +41,22 @@ export function criarTransporte(base: string): Transporte {
             aoMover(e.loaded - ultimo);
             ultimo = e.loaded;
           };
-          x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject(new Error(`HTTP ${x.status}`)));
-          x.onerror = () => reject(new Error('rede'));
-          x.onabort = () => resolve();
-          sinal.addEventListener('abort', () => x.abort(), { once: true });
+          const aoAbortar = () => x.abort();
+          const limpar = () => sinal.removeEventListener('abort', aoAbortar); // senão acumula um ouvinte por envio
+          x.onload = () => {
+            limpar();
+            if (x.status >= 200 && x.status < 300) resolve();
+            else reject(new Error(`HTTP ${x.status}`));
+          };
+          x.onerror = () => {
+            limpar();
+            reject(new Error('rede'));
+          };
+          x.onabort = () => {
+            limpar();
+            resolve();
+          };
+          sinal.addEventListener('abort', aoAbortar, { once: true });
           x.send(BLOCO_UPLOAD);
         });
       }
