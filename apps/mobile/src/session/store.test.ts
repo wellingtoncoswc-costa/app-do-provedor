@@ -1,4 +1,14 @@
-import { aoSairAvisar, limparDadosLocais, useSessao } from './store';
+import * as SecureStore from 'expo-secure-store';
+
+import {
+  aoSairAvisar,
+  ativarBiometria,
+  desativarBiometria,
+  limparDadosLocais,
+  tratarBiometriaInvalidada,
+  useSessao,
+  verificarBiometria,
+} from './store';
 
 const mockApagadas: string[] = [];
 const mockLimparCache = jest.fn();
@@ -21,7 +31,7 @@ describe('limparDadosLocais (RF-009 / RN-31)', () => {
       contratos: [{ id: 7, situacao: 'ativo', plano: 'x', endereco: null }],
     });
     await limparDadosLocais();
-    expect([...mockApagadas].sort()).toEqual(['abby.aparelho', 'abby.biometria', 'abby.contrato', 'abby.push-recusado', 'abby.refresh']);
+    expect([...mockApagadas].sort()).toEqual(['abby.aparelho', 'abby.bio', 'abby.biometria', 'abby.contrato', 'abby.push-recusado', 'abby.refresh']);
     const e = useSessao.getState();
     expect([e.accessToken, e.nome, e.contratoId, e.contratos]).toEqual([null, null, null, []]);
   });
@@ -74,5 +84,57 @@ describe('sair() avisa o servidor (token de push)', () => {
     await jest.advanceTimersByTimeAsync(3000);
     await fim;
     expect(useSessao.getState().accessToken).toBeNull();
+  });
+});
+
+describe('biometria presa às biometrias do aparelho (RN-04)', () => {
+  const getItem = SecureStore.getItemAsync as jest.Mock;
+  const setItem = SecureStore.setItemAsync as jest.Mock;
+
+  beforeEach(() => {
+    getItem.mockReset().mockResolvedValue(null);
+    setItem.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('ativar grava um valor protegido por biometria e o sinalizador', async () => {
+    expect(await ativarBiometria()).toBe(true);
+    const protegida = setItem.mock.calls.find(([k]) => k === 'abby.bio');
+    expect(protegida?.[2]).toMatchObject({ requireAuthentication: true });
+    expect(setItem).toHaveBeenCalledWith('abby.biometria', '1');
+  });
+
+  it('ativar devolve false se o usuário recusar ou o sistema falhar', async () => {
+    setItem.mockRejectedValueOnce(new Error('User canceled'));
+    expect(await ativarBiometria()).toBe(false);
+    expect(setItem).not.toHaveBeenCalledWith('abby.biometria', '1');
+  });
+
+  it('verificar: valor presente libera', async () => {
+    getItem.mockResolvedValueOnce('segredo');
+    expect(await verificarBiometria()).toBe('liberado');
+  });
+
+  it('verificar: null significa biometrias alteradas (invalidada)', async () => {
+    getItem.mockResolvedValueOnce(null);
+    expect(await verificarBiometria()).toBe('invalidada');
+  });
+
+  it('verificar: usuário cancelou ou bloqueio = cancelada (não apaga nada)', async () => {
+    getItem.mockRejectedValueOnce(new Error('User canceled the authentication'));
+    expect(await verificarBiometria()).toBe('cancelada');
+  });
+
+  it('invalidada: apaga o refresh e desliga a biometria', async () => {
+    mockApagadas.length = 0;
+    await tratarBiometriaInvalidada();
+    expect(mockApagadas).toEqual(expect.arrayContaining(['abby.refresh', 'abby.bio']));
+    expect(setItem).toHaveBeenCalledWith('abby.biometria', '0');
+  });
+
+  it('desativar apaga o valor protegido', async () => {
+    mockApagadas.length = 0;
+    await desativarBiometria();
+    expect(mockApagadas).toContain('abby.bio');
+    expect(setItem).toHaveBeenCalledWith('abby.biometria', '0');
   });
 });

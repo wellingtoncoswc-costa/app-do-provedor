@@ -1,4 +1,4 @@
-import * as LocalAuthentication from 'expo-local-authentication';
+import * as SecureStore from 'expo-secure-store';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icone } from '../../components/Icone';
 import { Selo, s } from '../../components/ui';
-import { biometriaAtiva, definirBiometria, useSessao } from '../../session/store';
+import { ativarBiometria, biometriaAtiva, desativarBiometria, useSessao } from '../../session/store';
 import { cores, fontes, raio } from '../../theme';
 
 export default function Contratos() {
@@ -16,7 +16,7 @@ export default function Contratos() {
 
   useEffect(() => {
     (async () => {
-      const disponivel = (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
+      const disponivel = SecureStore.canUseBiometricAuthentication();
       setTemBiometria(disponivel);
       setBiometria(disponivel && (await biometriaAtiva()));
     })();
@@ -24,10 +24,10 @@ export default function Contratos() {
 
   async function alternarBiometria(valor: boolean) {
     if (valor) {
-      const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Confirme para ativar' });
-      if (!r.success) return;
+      if (!(await ativarBiometria())) return;
+    } else {
+      await desativarBiometria();
     }
-    await definirBiometria(valor);
     setBiometria(valor);
   }
 

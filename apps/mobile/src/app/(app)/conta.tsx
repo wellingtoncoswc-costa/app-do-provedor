@@ -1,11 +1,13 @@
+import * as SecureStore from 'expo-secure-store';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAparelhos } from '../../api/hooks';
 import { Icone } from '../../components/Icone';
 import { s } from '../../components/ui';
-import { useSessao } from '../../session/store';
+import { ativarBiometria, biometriaAtiva, desativarBiometria, useSessao } from '../../session/store';
 import { cores, fontes, raio } from '../../theme';
 
 function Linha({ titulo, detalhe, onPress, ultima }: { titulo: string; detalhe?: string; onPress: () => void; ultima?: boolean }) {
@@ -25,6 +27,15 @@ function Linha({ titulo, detalhe, onPress, ultima }: { titulo: string; detalhe?:
 export default function Conta() {
   const { nome, contratos, sair } = useSessao();
   const aparelhos = useAparelhos();
+  const [temBiometria] = useState(() => SecureStore.canUseBiometricAuthentication());
+  const [biometria, setBiometria] = useState(false);
+  useEffect(() => {
+    void biometriaAtiva().then(setBiometria);
+  }, []);
+
+  async function alternarBiometria(valor: boolean) {
+    if (valor ? await ativarBiometria() : (await desativarBiometria(), true)) setBiometria(valor);
+  }
   const iniciais = (nome ?? '').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('');
 
   return (
@@ -49,6 +60,15 @@ export default function Conta() {
             ultima
           />
         </View>
+        {temBiometria && (
+          <>
+            <Text style={[s.textoMudo, s.forte, { fontSize: 12, paddingHorizontal: 4, marginTop: 6 }]}>SEGURANÇA</Text>
+            <View style={{ backgroundColor: cores.surface, borderRadius: raio.xl, paddingHorizontal: 16, minHeight: 56, flexDirection: 'row', alignItems: 'center' }}>
+              <Text style={[s.texto, { fontSize: 15, flex: 1 }]}>Entrar com biometria</Text>
+              <Switch accessibilityLabel="Entrar com biometria" value={biometria} onValueChange={(v) => void alternarBiometria(v)} />
+            </View>
+          </>
+        )}
         <Text style={[s.textoMudo, s.forte, { fontSize: 12, paddingHorizontal: 4, marginTop: 6 }]}>NOTIFICAÇÕES</Text>
         <View style={{ backgroundColor: cores.surface, borderRadius: raio.xl, paddingHorizontal: 16 }}>
           <Linha titulo="Preferências de notificação" onPress={() => router.push('/preferencias-notificacoes')} ultima />
