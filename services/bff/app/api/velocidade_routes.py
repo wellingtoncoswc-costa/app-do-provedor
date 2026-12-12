@@ -38,7 +38,11 @@ async def registrar(
 ) -> TesteSaida:
     try:
         teste = await t.velocidade.registrar(
-            contrato_id, corpo.download_mbps, corpo.upload_mbps, corpo.latencia_ms, corpo.jitter_ms
+            contrato_id,
+            download_mbps=corpo.download_mbps,
+            upload_mbps=corpo.upload_mbps,
+            latencia_ms=corpo.latencia_ms,
+            jitter_ms=corpo.jitter_ms,
         )
     except LimiteDeTestes:
         raise HTTPException(429, detail={"codigo": "LIMITE_DE_TESTES"}, headers={"Retry-After": "3600"}) from None
