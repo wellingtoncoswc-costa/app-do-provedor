@@ -15,6 +15,8 @@ const CHAVE_REFRESH = 'abby.refresh';
 const CHAVE_APARELHO = 'abby.aparelho';
 const CHAVE_CONTRATO = 'abby.contrato';
 const CHAVE_BIOMETRIA = 'abby.biometria';
+// Valor aleatório protegido por biometria (`requireAuthentication`): o sistema o invalida se as biometrias mudarem (RN-04).
+const CHAVE_BIO = 'abby.bio';
 export const CHAVE_PUSH_RECUSADO = 'abby.push-recusado'; // o assinante disse "agora não" ao aviso antes do diálogo do sistema
 
 type Estado = {
@@ -85,7 +87,7 @@ export const useSessao = create<Estado>((set) => ({
  * preferência de biometria) e zera a sessão em memória. `sair()` não faz isso: só apaga o refresh.
  */
 export async function limparDadosLocais(): Promise<void> {
-  await Promise.all([CHAVE_REFRESH, CHAVE_APARELHO, CHAVE_CONTRATO, CHAVE_BIOMETRIA, CHAVE_PUSH_RECUSADO].map((k) => SecureStore.deleteItemAsync(k)));
+  await Promise.all([CHAVE_REFRESH, CHAVE_APARELHO, CHAVE_CONTRATO, CHAVE_BIOMETRIA, CHAVE_BIO, CHAVE_PUSH_RECUSADO].map((k) => SecureStore.deleteItemAsync(k)));
   limparCacheAnexos(); // fotos, PDFs e áudios do chat baixados para o cache também são dados do app
   useSessao.setState({ accessToken: null, nome: null, contratos: [], contratoId: null });
 }
@@ -112,6 +114,43 @@ export async function biometriaAtiva(): Promise<boolean> {
   return (await SecureStore.getItemAsync(CHAVE_BIOMETRIA)) === '1';
 }
 
-export async function definirBiometria(ativa: boolean): Promise<void> {
-  await SecureStore.setItemAsync(CHAVE_BIOMETRIA, ativa ? '1' : '0');
+export type ResultadoBiometria = 'liberado' | 'invalidada' | 'cancelada';
+
+/** O sistema pede a biometria na gravação (Android) e na leitura. Devolve false se o usuário recusou ou não deu. */
+export async function ativarBiometria(): Promise<boolean> {
+  try {
+    await SecureStore.setItemAsync(CHAVE_BIO, Crypto.randomUUID(), {
+      requireAuthentication: true,
+      authenticationPrompt: 'Confirme para ativar',
+    });
+    await SecureStore.setItemAsync(CHAVE_BIOMETRIA, '1');
+    return true;
+  } catch {
+    await SecureStore.deleteItemAsync(CHAVE_BIO).catch(() => undefined);
+    return false;
+  }
+}
+
+export async function desativarBiometria(): Promise<void> {
+  await SecureStore.deleteItemAsync(CHAVE_BIO);
+  await SecureStore.setItemAsync(CHAVE_BIOMETRIA, '0');
+}
+
+/** `null` = o sistema invalidou o valor (digital nova, rosto alterado): a RN-04 manda derrubar a sessão. */
+export async function verificarBiometria(): Promise<ResultadoBiometria> {
+  try {
+    const v = await SecureStore.getItemAsync(CHAVE_BIO, {
+      requireAuthentication: true,
+      authenticationPrompt: 'Entrar no app',
+    });
+    return v ? 'liberado' : 'invalidada';
+  } catch {
+    return 'cancelada'; // cancelou, bloqueio por tentativas, sem biometria: não é motivo para apagar a sessão
+  }
+}
+
+/** Biometrias do aparelho mudaram: apaga a sessão guardada e desliga a biometria (volta ao código por WhatsApp/e-mail). */
+export async function tratarBiometriaInvalidada(): Promise<void> {
+  await SecureStore.deleteItemAsync(CHAVE_REFRESH);
+  await desativarBiometria();
 }

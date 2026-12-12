@@ -109,6 +109,16 @@ No código, **nada visto rodando**. Falta: Android com FCM no EAS, **novo build*
 
 Resolvido no code review do app: o diálogo do sistema só aparece depois de uma explicação ("Agora não" é lembrado e as preferências têm o botão "Ativar notificações"); preferências otimistas; todo `sair()` da sessão tira o token de push (até 3 s de espera; sem rede o token fica no servidor até a família expirar, e o BFF já ignora famílias revogadas); toque no push marca a notificação como lida e não se repete após novo login; sem banner de push por cima da própria central. **Ainda aberto:** nada disso foi visto rodando num celular.
 
+## T8 (celular) — teste de velocidade e biometria
+Pronto no código, **nada implantado e nunca visto rodando**.
+1. **Bloqueio: certificado do servidor de teste.** `teste.vipsfibra.com.br` (170.244.16.27, Apache 2.4.25 em Debian 9 e OoklaServer na 8080) está com o certificado Let's Encrypt **vencido desde 2025-04-03** (portas 443 e 8080). Só quem tem acesso ao servidor renova (Wellington não tem; pedir ao responsável). Atenção: o DNS também tem AAAA (`2804:38f0::26`) e o Let's Encrypt valida por ele. Depois de renovar, rodar `infra/verificar-speedtest.sh` (tem de terminar em "PRONTO"). **Nenhum build do app antes disso.** O app mostra "Servidor de teste indisponível" e não grava nada enquanto o certificado estiver vencido.
+2. **Implantar o BFF** (rotas `/v1/contratos/{id}/velocidade`; histórico no Redis, 200 itens e 12 meses por contrato, no máximo 10 testes por contrato por hora).
+3. **No aparelho:** 4 conexões × 10 s dão um número plausível (comparar com um medidor conhecido); dados móveis aparecem com o aviso e **não** entram no histórico; contrato suspenso bloqueia; biometria: ativar, cadastrar uma digital nova e ver a sessão cair com a mensagem. O upload mede o progresso do envio e pode superestimar levemente; os números vêm do app (diagnóstico, não prova).
+4. **Fora do recorte:** RF-032 (teste na CPE, depende do ACS, T7), faixa Wi-Fi 2,4/5 GHz (exige localização e código nativo), visão do atendente no AbbyChat (aba no painel, no molde do T12) e a ferramenta `speedtest.history` do agente de IA.
+5. `expo-local-authentication` deixou de ser usado no código (a biometria passou a usar o SecureStore); a dependência e o plugin continuam no `package.json` e no `app.config.ts`. **Se for removê-los, mantenha o `NSFaceIDUsageDescription` do `infoPlist`**: o `requireAuthentication` do SecureStore precisa dele no iOS.
+6. **Migração da biometria:** quem ativou a biometria na versão anterior (só o sinalizador, sem o valor protegido) cairia como "biometrias alteradas" no primeiro uso. Como nenhum build de loja foi distribuído, não há migração; testadores de builds antigos precisam entrar de novo uma vez.
+7. **Limites conhecidos do teste:** o upload mede o progresso do envio e usa blocos de 4 MB (o `upload.php` do servidor antigo pode ter limite de 8 MB por POST); o app não corrige o custo de ~1 GB de dados em planos rápidos além do aviso e da confirmação em dados móveis.
+
 ## Contas das lojas (T5)
 Apple (D-U-N-S) e Google da Vip's Fibra: tarefa do Wellington.
 

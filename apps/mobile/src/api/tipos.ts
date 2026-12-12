@@ -15,6 +15,15 @@ export type Notificacao = {
 export type Central = { itens: Notificacao[]; nao_lidas: number };
 export type Preferencias = Record<string, boolean>;
 
+export type TesteVelocidade = {
+  id: string;
+  em: number;
+  download_mbps: number;
+  upload_mbps: number;
+  latencia_ms: number;
+  jitter_ms: number;
+};
+
 export type Tokens = { access_token: string; refresh_token: string; expira_em: number };
 
 export type Contrato = {

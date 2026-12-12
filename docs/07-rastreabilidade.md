@@ -5,7 +5,7 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 | RF | RN | UC | Objetivo | Testes |
 |---|---|---|---|---|
 | RF-001, RF-002 | RN-01, RN-02 | UC-01 | OB-04 | `test_enumeracao.py`, `test_limite_ip.py`, `test_sgp_client.py` (contatos no formato real), `test_abbychat_sender.py`, `test_smtp_sender.py`, `test_otp_wiring.py` |
-| RF-003 | RN-04 | UC-01 | OB-04 | — |
+| RF-003 | RN-04 | UC-01 | OB-04 | `store.test.ts` (ativar, verificar, invalidada, desativar, exclusão de dados); app: `index.tsx`, `contratos.tsx`, `conta.tsx` |
 | RF-004 | RN-05 | UC-02 | — | — |
 | RF-005, RF-006 | RN-03 | UC-01 | — | `test_RF005_situacao_do_contrato` |
 | RF-008, RF-009 | RN-06, RN-31 | — | LGPD | RF-008/RN-06: `test_aparelhos.py`, `test_api_aparelhos.py`; app: `aparelhos.tsx`, `format.test.ts` RF-009/RN-31: `test_excluir_dados.py` (BFF), `exclusao.test.ts` e `store.test.ts` (app) |
@@ -16,7 +16,7 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 | RF-020, RF-021 | RN-20, RN-21 | UC-05 | OB-01 | `test_documentos_api`, `test_sgp_documentos`, `test_documentos_dominio` (RF-020 só PDF; ver ADR-0013) |
 | RF-022, RF-023 | RN-22, RN-23 | UC-06 | — | **adiado** (a API de assinaturas exige a senha do cliente) |
 | RF-030 | RN-30 | — | OB-01 | — |
-| RF-031 a RF-034 | RN-32 a RN-35 | UC-07 | OB-01 | — |
+| RF-031 a RF-034 | RN-32 a RN-35 | UC-07 | OB-01 | T8 (celular): RF-031, RF-033 (Wi-Fi × dados móveis, sem a faixa 2,4/5 GHz) e RF-034 (assinante): `calculo.test.ts`, `medir.test.ts`, `regras.test.ts` (app); `test_velocidade.py`, `test_api_velocidade.py` (BFF). RF-032 (CPE) e a visão do atendente: pendentes |
 | RF-040 a RF-044, RF-046 | RN-40 a RN-45, RN-47, RN-48 | UC-08 | OB-01 | — |
 | RF-045 | RN-46 | UC-09 | OB-01 | — |
 | RF-050 a RF-054 | RN-50 a RN-53 | UC-10 | OB-01 | — |

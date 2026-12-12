@@ -3,7 +3,7 @@
 ## 1. Autenticação e sessão
 - CPF/CNPJ + OTP (RN-01). **CPF não é segredo**: aparece em boletos, notas e vazamentos públicos. Login sem segundo fator permitiria a qualquer pessoa ver faturas, contratos e **trocar a senha do Wi-Fi de terceiros**.
 - Access token JWT de 15 minutos; refresh token opaco e rotativo, vinculado ao aparelho, com detecção de reuso (reuso → revoga todos os tokens).
-- Biometria destrava o refresh token guardado no SecureStore (Keychain/Keystore, com `requireAuthentication`).
+- Biometria é uma **trava ligada às biometrias do aparelho** (RN-04): um valor aleatório no SecureStore com `requireAuthentication` que o sistema invalida quando digitais ou rosto mudam; nesse caso a sessão guardada é apagada e o assinante volta ao código por WhatsApp ou e-mail. O refresh token fica no Keychain/Keystore comum (não no item protegido), porque é renovado a cada ~15 min e cada escrita num item protegido exigiria a biometria. Só é provável num aparelho real (emulador e simulador não pedem biometria).
 - Rate limit: OTP 3 envios / 15 min por documento e 10 / hora por IP.
 
 ## 2. Modelo de ameaças (STRIDE resumido)
