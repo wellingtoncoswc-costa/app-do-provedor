@@ -1,0 +1,7 @@
+# Mantém as regras padrão do gitleaks e libera só o arquivo do Firebase do app Android.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "google-services.json: a chave de API do Firebase do app Android é um identificador público (o Google a documenta assim), não um segredo. A chave de conta de serviço NUNCA entra no repositório."
+paths = ['''apps/mobile/tenants/[^/]+/google-services\.json$''']
