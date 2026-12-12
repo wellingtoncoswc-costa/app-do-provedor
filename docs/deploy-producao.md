@@ -124,7 +124,7 @@ Push do chat, lembretes de fatura (gerada, D-3, D0) e central de notificações.
 
 1. **BFF:** `up -d --build --no-deps bff` com o override de rede, guardando a imagem `:anterior`. As rotas `/v1/push/*` e `/v1/notificacoes*` passam a existir; sem aparelho registrado nada é enviado.
 2. **Testar o job sem avisar clientes:** registre um token de teste do seu próprio aparelho e rode `docker exec abby-assinante-prod-bff-1 /app/.venv/bin/python -m app.jobs.lembretes`. Na **primeira** execução de cada documento o job só grava a base e não envia "nova fatura"; o log deve mostrar `documentos=N erros=0` e nenhum CPF.
-3. **Cron do servidor** (9h e 15h: a segunda execução reenvia o que o Expo recusou na primeira) (só com a confirmação do Wellington; conferir o fuso com `timedatectl`): `0 9,15 * * * docker exec abby-assinante-prod-bff-1 /app/.venv/bin/python -m app.jobs.lembretes >> /var/log/abby-lembretes.log 2>&1`.
+3. **Cron do servidor** (9h e 15h: a segunda execução reenvia o que o Expo recusou na primeira) (instalado em 2026-12-12 no `crontab` do usuário `vipsfibra`; conferir o fuso com `timedatectl`): `0 9,15 * * * /usr/bin/docker exec abby-assinante-prod-bff-1 /app/.venv/bin/python -m app.jobs.lembretes >> /home/vipsfibra/logs/lembretes.log 2>&1`.
 4. **Android:** exige a credencial FCM no EAS (ver `docs/pendencias.md`, T11). Sem ela o app não obtém token no Android.
 
 ## Operação
