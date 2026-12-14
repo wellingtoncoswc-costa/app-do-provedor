@@ -60,12 +60,13 @@ Pronto no código, **nada implantado**. Falta, nesta ordem:
 3. BFF com `BFF_CHAT_HABILITADO=true` e `BFF_CHAT_DOCUMENTOS_PILOTO=<CPF do Wellington>`. Roteiro em `docs/deploy-producao.md`.
 4. **Teste de ponta a ponta com o app real** (build do EAS): a conversa aparece na fila real dos atendentes, a IA responde (consome crédito) e um atendente responde pelo AbbyChat. Nada disso foi exercitado: a tela nunca foi vista rodando num celular.
 5. Só depois esvaziar a lista de piloto.
+   - **Piloto aberto em 2026-12-13 (antes do passo 4):** no build de 12/12 o chat deu 403 (`ChatForaDoPiloto`) porque o CPF usado no login não era o da lista. A lista (`BFF_CHAT_DOCUMENTOS_PILOTO`) foi **esvaziada** em produção e o BFF recriado (mesma imagem `25639f8`); o chat vale para qualquer assinante. Cópia do `prod.env` anterior em `~/backups-env/`. Para voltar a restringir, preencha a variável com o CPF e recrie só o BFF. Teste do passo 4 (2026-12-13): mensagem enviada pelo app chegou e **apareceu na fila do AbbyChat**. A resposta da IA e a de um atendente também chegaram no app: **passo 4 concluído**.
 Limitações conhecidas: sem limite de conexões WebSocket por documento; um assinante com vários contratos tem uma conversa só; anexos aparecem como aviso (T6b); sem push (T6c); os atalhos e o cartão de senha do Wi-Fi do design 13 são da T7.
 
 ## T6b — mídia no chat (telecomia#110, #16 e #17, todos mesclados)
-No `main`; **nada implantado**. Falta, nesta ordem (roteiro em `docs/deploy-producao.md`):
-1. Implantar o AbbyChat (trava do `.env`) e o BFF; **reinstalar o Nginx** (o upload de 5 MB recebe 413 sem isso).
-2. **Novo build do EAS**: o app ganhou módulos nativos (`expo-image-picker`, `expo-document-picker`, `expo-audio`, `expo-file-system`, `expo-sharing`) e permissões. O APK anterior não os tem.
+**Implantado (conferido em 2026-12-14):** BFF `25639f8` e AbbyChat (`/var/www/telecomia`, com o #110) no ar; `conf.d/api-app.conf` do Nginx igual ao do repositório (upload de 11 MB, sem o 413). Falta, nesta ordem:
+1. ~~Implantar AbbyChat, BFF e Nginx~~: feito.
+2. **Instalar o APK novo do EAS** (build de 2026-12-14): o app ganhou módulos nativos (`expo-image-picker`, `expo-document-picker`, `expo-audio`, `expo-file-system`, `expo-sharing`) e permissões. O APK anterior não os tem.
 3. **Teste num celular real, nos dois sistemas** (nada disto foi visto rodando): galeria e câmera (iOS devolve JPEG com o modo `Compatible`? Android pede a câmera?), PDF, gravação de áudio e o envio automático aos 3 min, miniatura de foto, abrir PDF (`File.preview` com *fallback* para o compartilhar), tocar áudio, reenvio após falha, anexo que o atendente devolve.
 4. Conferir no painel do AbbyChat que o atendente **vê** a foto/PDF/áudio do assinante e que a transcrição do áudio funciona (chave do Whisper).
 5. ~~RF-009 e o cache de anexos~~: resolvido neste PR. `limparDadosLocais` agora chama `limparCacheAnexos()` (com teste); a exclusão de dados apaga também as fotos e PDFs baixados.
@@ -105,7 +106,7 @@ Falta:
 6. Fora do recorte: RF-062 (pagamento confirmado, exige polling frequente do SGP) e RF-063 (manutenção, vem com os avisos do painel).
 
 ## T11 (app) — push e central de notificações
-No código, **nada visto rodando**. Falta: Android com FCM no EAS, **novo build** (módulo nativo `expo-notifications`) e teste num celular (permissão, token, toque abrindo `/faturas` e `/suporte`, central, preferências, contador no sino). Sair e a exclusão de dados tiram o token do servidor; sem permissão de notificação o app funciona e a central continua listando. O ícone e a cor do push do Android usam os padrões do plugin (sem ícone próprio da marca ainda).
+No código, **nada visto rodando**. FCM V1 enviado ao EAS e build `preview` disparado em 2026-12-14 (`755c3b94`). Falta: instalar o APK e testar num celular (permissão, token, toque abrindo `/faturas` e `/suporte`, central, preferências, contador no sino). Sair e a exclusão de dados tiram o token do servidor; sem permissão de notificação o app funciona e a central continua listando. O ícone e a cor do push do Android usam os padrões do plugin (sem ícone próprio da marca ainda).
 
 Resolvido no code review do app: o diálogo do sistema só aparece depois de uma explicação ("Agora não" é lembrado e as preferências têm o botão "Ativar notificações"); preferências otimistas; todo `sair()` da sessão tira o token de push (até 3 s de espera; sem rede o token fica no servidor até a família expirar, e o BFF já ignora famílias revogadas); toque no push marca a notificação como lida e não se repete após novo login; sem banner de push por cima da própria central. **Ainda aberto:** nada disso foi visto rodando num celular.
 
