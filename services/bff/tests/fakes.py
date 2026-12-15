@@ -89,7 +89,7 @@ class FakeErp:
         if self.erp_fora:
             raise ErpIndisponivel("fora")
 
-    async def listar_ordens_agendadas(self, contrato_id: int) -> list[OrdemServico]:
+    async def listar_ordens_agendadas(self, contrato_id: int, a_partir_de: date) -> list[OrdemServico]:
         return self.ordens.get(contrato_id, [])
 
     async def listar_notas(self, contrato_id: int) -> list[NotaFiscal]:

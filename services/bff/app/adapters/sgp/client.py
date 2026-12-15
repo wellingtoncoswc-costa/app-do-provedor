@@ -9,7 +9,7 @@ Regras de segurança (RN-09):
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from urllib.parse import urlsplit
@@ -202,18 +202,24 @@ class SgpClient:
         mensagem = str((corpo or {}).get("msg") or "")
         return StatusConexao(online="online" in mensagem.lower(), mensagem=mensagem)
 
-    async def listar_ordens_agendadas(self, contrato_id: int) -> list[OrdemServico]:
-        # ponytail: filtra aqui (limit 250); usar data_agendamento_inicio/fim se o volume crescer
-        corpo = await self._post("/api/ura/ordemservico/list/", {"contrato": contrato_id, "limit": 250})
-        ordens = []
-        for o in (corpo or {}).get("ordens_servicos") or []:
-            agendada = _data(o.get("data_agendamento"))
-            # status_id 1 = Encerrada (0 Aberta, 2 Em execução, 3 Pendente)
-            if agendada is None or o.get("status_id") == 1 or o.get("data_finalizacao"):
-                continue
-            hora = str(o.get("hora_agendamento") or "")[:5]
-            ordens.append(OrdemServico(id=int(o["id"]), agendada_para=agendada, hora=hora or None))
-        return ordens
+    async def listar_ordens_agendadas(self, contrato_id: int, a_partir_de: date) -> list[OrdemServico]:
+        """Só OS abertas (status 0) ou pendentes (3) com visita a partir de `a_partir_de`; encerradas nem são lidas.
+        O filtro de status do SGP aceita um valor por chamada."""
+        ordens: dict[int, OrdemServico] = {}
+        for status in (0, 3):
+            corpo = await self._post(
+                "/api/ura/ordemservico/list/",
+                {
+                    "contrato": contrato_id,
+                    "status": status,
+                    "data_agendamento_inicio": a_partir_de.isoformat(),
+                    "data_agendamento_fim": (a_partir_de + timedelta(days=365)).isoformat(),
+                },
+            )
+            for o in (corpo or {}).get("ordens_servicos") or []:
+                if (agendada := _data(o.get("data_agendamento"))) is not None:
+                    ordens[int(o["id"])] = OrdemServico(id=int(o["id"]), agendada_para=agendada)
+        return list(ordens.values())
 
     async def _notas_brutas(self, contrato_id: int) -> list[dict[str, Any]]:
         corpo = await self._post("/api/central/notafiscal/list/", {"contrato": contrato_id})

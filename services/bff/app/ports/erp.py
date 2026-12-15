@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Protocol
 
 from app.domain.documentos import DocumentoBaixado, NotaFiscal
@@ -25,7 +26,7 @@ class ErpPort(Protocol):
 
     async def status_conexao(self, contrato_id: int) -> StatusConexao: ...
 
-    async def listar_ordens_agendadas(self, contrato_id: int) -> list[OrdemServico]: ...
+    async def listar_ordens_agendadas(self, contrato_id: int, a_partir_de: date) -> list[OrdemServico]: ...
     async def listar_notas(self, contrato_id: int) -> list[NotaFiscal]: ...
 
     async def baixar_nota(self, contrato_id: int, nota_id: str) -> bytes: ...

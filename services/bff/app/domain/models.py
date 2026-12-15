@@ -93,4 +93,3 @@ class OrdemServico:
 
     id: int
     agendada_para: date
-    hora: str | None  # "HH:MM", quando o SGP informa
