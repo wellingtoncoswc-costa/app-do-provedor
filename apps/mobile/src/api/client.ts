@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 
 import type { MensagemServidor } from '../chat/mensagens';
 import { montarUrlWs } from '../chat/socket';
-import { File } from 'expo-file-system';
+import { File, UploadType } from 'expo-file-system';
 
 import { type ArquivoLocal, extensaoDoMime } from '../chat/anexos';
 import { pastaAnexos, pastaDocumentos } from '../chat/cache';
@@ -68,18 +68,32 @@ async function autenticado<T>(metodo: string, caminho: string, corpo?: unknown):
   }
 }
 
-/** POST multipart autenticado (o Content-Type com o boundary é do próprio fetch). Mesma renovação de token do JSON. */
-async function enviarForm<T>(caminho: string, form: FormData): Promise<T> {
+/**
+ * POST multipart autenticado com um arquivo local, pelo upload nativo do expo-file-system. O `fetch` global do SDK 58 é o
+ * `expo/fetch`, que NÃO aceita `{ uri, name, type }` no FormData (o envio falhava antes de sair do aparelho).
+ * Mesma renovação de token do JSON.
+ */
+async function enviarArquivo<T>(caminho: string, a: ArquivoLocal, campos: Record<string, string>): Promise<T> {
   const tentar = () =>
-    fetch(`${BASE}${caminho}`, {
-      method: 'POST',
+    new File(a.uri).upload(`${BASE}${caminho}`, {
+      httpMethod: 'POST',
+      uploadType: UploadType.MULTIPART,
+      fieldName: 'file',
+      mimeType: a.mime,
+      parameters: campos,
       headers: { 'X-Tenant': TENANT, Authorization: `Bearer ${useSessao.getState().accessToken ?? ''}` },
-      body: form,
     });
   let resp = await tentar();
   if (resp.status === 401 && (await renovarSessao())) resp = await tentar();
-  const json: unknown = await resp.json().catch(() => null);
-  if (!resp.ok) throw new ErroApi(resp.status, (json as { detail?: { codigo?: string } } | null)?.detail?.codigo ?? 'ERRO');
+  let json: unknown = null;
+  try {
+    json = JSON.parse(resp.body);
+  } catch {
+    // corpo vazio ou não-JSON: só o status importa
+  }
+  if (resp.status < 200 || resp.status >= 300) {
+    throw new ErroApi(resp.status, (json as { detail?: { codigo?: string } } | null)?.detail?.codigo ?? 'ERRO');
+  }
   return json as T;
 }
 
@@ -162,13 +176,8 @@ export const api = {
   contratos: () => autenticado<Contrato[]>('GET', '/v1/contratos'),
   chatEnviar: (texto: string, clientMsgId: string) =>
     autenticado<{ ok: boolean }>('POST', '/v1/chat/mensagens', { texto, client_msg_id: clientMsgId }),
-  chatAnexar: (a: ArquivoLocal, clientMsgId: string, legenda?: string) => {
-    const form = new FormData();
-    form.append('client_msg_id', clientMsgId);
-    if (legenda) form.append('legenda', legenda);
-    form.append('file', { uri: a.uri, name: a.nome, type: a.mime } as unknown as Blob);
-    return enviarForm<{ ok: boolean }>('/v1/chat/anexos', form);
-  },
+  chatAnexar: (a: ArquivoLocal, clientMsgId: string, legenda?: string) =>
+    enviarArquivo<{ ok: boolean }>('/v1/chat/anexos', a, { client_msg_id: clientMsgId, ...(legenda ? { legenda } : {}) }),
   chatHistorico: (apos: number) => autenticado<MensagemServidor[]>('GET', `/v1/chat/mensagens?apos=${apos}&limite=100`),
   excluirDados: () => autenticado<void>('DELETE', '/v1/conta/dados'),
   aparelhos: () => autenticado<Aparelho[]>('GET', '/v1/conta/aparelhos'),
