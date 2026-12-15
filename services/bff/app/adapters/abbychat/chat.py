@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -12,6 +13,17 @@ _CAMPOS = ("id", "autor", "texto", "criada_em", "anexos")
 _CAMPOS_ANEXO = ("indice", "tipo", "nome", "mime", "tamanho_bytes", "disponivel")  # nunca URL nem código de Pix
 _RECUSAS = {415: "TIPO_NAO_SUPORTADO", 413: "ARQUIVO_GRANDE", 429: "COTA_DIARIA"}
 MAX_DOWNLOAD = 20 * 1024 * 1024  # acima disto não repassa (RN-51 limita o envio do assinante a 10 MB)
+
+
+def _como_utc(valor: Any) -> Any:
+    """O AbbyChat grava `utcnow()` e serializa sem fuso ("2026-12-15T08:20:00"); sem o `Z` o app lê como hora local."""
+    if isinstance(valor, str):
+        try:
+            if datetime.fromisoformat(valor).tzinfo is None:
+                return valor + "Z"
+        except ValueError:
+            pass
+    return valor
 
 
 class _Baixado:
@@ -60,6 +72,7 @@ class AbbyChatChat:
             raise ChatIndisponivel("Resposta fora do formato do AbbyChat")
         saida = [{k: m.get(k) for k in _CAMPOS} for m in dados if isinstance(m, dict)]
         for m in saida:
+            m["criada_em"] = _como_utc(m.get("criada_em"))
             bruto: Any = m.get("anexos")
             lista = bruto if isinstance(bruto, list) else []
             m["anexos"] = [{k: a.get(k) for k in _CAMPOS_ANEXO} for a in lista if isinstance(a, dict)]
