@@ -10,6 +10,7 @@ import respx
 
 from app.adapters.sgp.client import SgpClient
 from app.adapters.sgp.html_texto import html_para_texto
+from app.domain.documentos import FORMATOS
 from app.observabilidade import configurar_logs
 from app.ports.erp import DocumentoIndisponivel, ErpIndisponivel
 
@@ -160,7 +161,18 @@ HTML_ADESAO = (
 
 
 @respx.mock
-async def test_RF021_termo_de_adesao_html_vira_texto_sem_script(sgp: SgpClient) -> None:
+async def test_RF021_termo_de_adesao_pdf_do_sgp_vai_como_pdf(sgp: SgpClient) -> None:
+    """Regressão: o SGP da Vips devolve PDF no termo; ele era declarado "texto" e o app exibia os bytes como letras."""
+    respx.get(f"{BASE}/api/contratos/print/termoadesao").mock(
+        return_value=httpx.Response(200, content=b"%PDF-1.6\n...", headers={"content-type": "application/pdf"})
+    )
+    d = await sgp.documento_contrato(1302, "termoadesao")
+    assert d.formato == "pdf" and d.conteudo.startswith(b"%PDF") and FORMATOS["termoadesao"] == "pdf"
+
+
+@respx.mock
+async def test_RF021_tipo_texto_converte_html_sem_script(sgp: SgpClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(FORMATOS, "termoadesao", "texto")  # nenhum tipo é "texto" hoje; a conversão continua coberta
     respx.get(f"{BASE}/api/contratos/print/termoadesao").mock(return_value=httpx.Response(200, text=HTML_ADESAO))
     d = await sgp.documento_contrato(1302, "termoadesao")
     texto = d.conteudo.decode()
