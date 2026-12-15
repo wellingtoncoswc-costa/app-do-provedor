@@ -11,6 +11,7 @@ from app.domain.models import (
     Contato,
     Contrato,
     Fatura,
+    OrdemServico,
     SituacaoContrato,
     SituacaoFatura,
     StatusConexao,
@@ -57,6 +58,7 @@ class FakeErp:
                 fatura(3, SituacaoFatura.PAGA, date(2026, 5, 10), date(2026, 5, 9)),
             ]
         }
+        self.ordens: dict[int, list[OrdemServico]] = {}
         self.pix_chamadas: list[tuple[int, int]] = []
         hoje = date.today()
         self.notas = {
@@ -86,6 +88,9 @@ class FakeErp:
     def _fora(self) -> None:
         if self.erp_fora:
             raise ErpIndisponivel("fora")
+
+    async def listar_ordens_agendadas(self, contrato_id: int, a_partir_de: date) -> list[OrdemServico]:
+        return self.ordens.get(contrato_id, [])
 
     async def listar_notas(self, contrato_id: int) -> list[NotaFiscal]:
         self.docs_chamadas.append(("listar", contrato_id, ""))

@@ -85,3 +85,11 @@ class CobrancaPix:
 class StatusConexao:
     online: bool
     mensagem: str
+
+
+@dataclass(frozen=True)
+class OrdemServico:
+    """Visita técnica agendada e ainda não encerrada (só o necessário para o aviso)."""
+
+    id: int
+    agendada_para: date

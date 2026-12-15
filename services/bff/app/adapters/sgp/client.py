@@ -9,7 +9,7 @@ Regras de segurança (RN-09):
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from urllib.parse import urlsplit
@@ -25,6 +25,7 @@ from app.domain.models import (
     Contato,
     Contrato,
     Fatura,
+    OrdemServico,
     SituacaoContrato,
     SituacaoFatura,
     StatusConexao,
@@ -200,6 +201,23 @@ class SgpClient:
         corpo = await self._post("/api/central/verificaacesso/", {"contrato": contrato_id})
         mensagem = str((corpo or {}).get("msg") or "")
         return StatusConexao(online="online" in mensagem.lower(), mensagem=mensagem)
+
+    async def listar_ordens_agendadas(self, contrato_id: int, a_partir_de: date) -> list[OrdemServico]:
+        """Só OS abertas (status 0 do SGP) com visita a partir de `a_partir_de`; as demais nem são lidas."""
+        corpo = await self._post(
+            "/api/ura/ordemservico/list/",
+            {
+                "contrato": contrato_id,
+                "status": 0,
+                "data_agendamento_inicio": a_partir_de.isoformat(),
+                "data_agendamento_fim": (a_partir_de + timedelta(days=365)).isoformat(),
+            },
+        )
+        ordens = []
+        for o in (corpo or {}).get("ordens_servicos") or []:
+            if (agendada := _data(o.get("data_agendamento"))) is not None:
+                ordens.append(OrdemServico(id=int(o["id"]), agendada_para=agendada))
+        return ordens
 
     async def _notas_brutas(self, contrato_id: int) -> list[dict[str, Any]]:
         corpo = await self._post("/api/central/notafiscal/list/", {"contrato": contrato_id})
