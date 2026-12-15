@@ -16,7 +16,9 @@ TIPOS_CONTRATO: dict[str, str] = {
     "termoadesao": "Termo de adesão",
     "termocomodato": "Termo de comodato",
 }
-FORMATOS: dict[str, Formato] = {"contrato": "pdf", "termoadesao": "texto", "termocomodato": "pdf"}
+# termoadesao: o SGP da Vips devolve PDF (conferido em 2026-12-15); antes vinha HTML e o catálogo dizia "texto", o que
+# fazia o app ler os bytes do PDF como texto. Um tipo declarado "texto" ainda converte HTML se o SGP mandar HTML.
+FORMATOS: dict[str, Formato] = {"contrato": "pdf", "termoadesao": "pdf", "termocomodato": "pdf"}
 
 _ID_NOTA = re.compile(r"([A-Za-z0-9]{1,5})-([0-9]{1,12})")
 

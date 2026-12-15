@@ -38,7 +38,7 @@ async def test_RF020_lista_notas_dos_ultimos_12_meses_sem_canceladas_e_o_catalog
     assert set(j["notas"][0]) == {"id", "numero", "serie", "emissao", "valor"}
     assert j["contrato"] == [
         {"tipo": "contrato", "titulo": "Contrato de prestação de serviço", "formato": "pdf"},
-        {"tipo": "termoadesao", "titulo": "Termo de adesão", "formato": "texto"},
+        {"tipo": "termoadesao", "titulo": "Termo de adesão", "formato": "pdf"},
         {"tipo": "termocomodato", "titulo": "Termo de comodato", "formato": "pdf"},
     ]
     assert "link" not in r.text and "http" not in r.text  # o app nunca recebe URL

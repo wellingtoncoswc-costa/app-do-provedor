@@ -9,8 +9,8 @@ def test_RN21_catalogo_fechado_do_contrato() -> None:
         assert proibido not in TIPOS_CONTRATO
 
 
-def test_RN21_termo_de_adesao_e_texto_e_os_demais_pdf() -> None:
-    assert FORMATOS == {"contrato": "pdf", "termoadesao": "texto", "termocomodato": "pdf"}
+def test_RN21_todos_os_documentos_do_contrato_sao_pdf() -> None:
+    assert FORMATOS == {"contrato": "pdf", "termoadesao": "pdf", "termocomodato": "pdf"}
 
 
 def test_id_da_nota_ida_e_volta() -> None:
