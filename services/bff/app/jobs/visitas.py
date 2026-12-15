@@ -3,8 +3,8 @@
 O SGP não tem webhook, então o cron do servidor roda a cada 5 minutos (a notificação sai no mesmo ciclo, que é o mais
 perto de "na hora" que o polling permite):
     docker exec abby-assinante-prod-bff-1 /app/.venv/bin/python -m app.jobs.visitas
-Só percorre documentos com aparelho de push ativo e só lê OS abertas ou pendentes com visita de hoje em diante.
-# ponytail: 1 consulta de cliente + 2 de OS por contrato a cada ciclo; com centenas de assinantes com push, trocar
+Só percorre documentos com aparelho de push ativo e só lê OS abertas com visita de hoje em diante.
+# ponytail: 1 consulta de cliente + 1 de OS por contrato a cada ciclo; com centenas de assinantes com push, trocar
 # por uma consulta global de OS + índice contrato→CPF.
 """
 
