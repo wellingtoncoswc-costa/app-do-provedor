@@ -185,8 +185,9 @@ class SgpClient:
         return faturas
 
     async def gerar_pix(self, contrato_id: int, fatura_id: int) -> CobrancaPix:
-        # Formato da resposta a confirmar no spike (docs/08 §4, item 1).
-        corpo = await self._post(f"/api/central/pagamento/pix/{fatura_id}", {"contrato": contrato_id})
+        # Rota da URA (token+app): a `/api/central/pagamento/pix/` exige CPF + senha da central (403 com o token).
+        # Resposta confirmada em 2026-12-15: {"status", "msg", "pix": <copia e cola>}, sem imagem de QR.
+        corpo = await self._post(f"/api/ura/pagamento/pix/{fatura_id}", {"contrato": contrato_id})
         dados = corpo if isinstance(corpo, dict) else {}
         codigo = dados.get("codigopix") or dados.get("pix") or dados.get("copiaecola") or dados.get("emv")
         if not codigo:
@@ -198,7 +199,9 @@ class SgpClient:
         )
 
     async def status_conexao(self, contrato_id: int) -> StatusConexao:
-        corpo = await self._post("/api/central/verificaacesso/", {"contrato": contrato_id})
+        # Rota da URA (token+app); a `/api/central/verificaacesso/` exige CPF + senha da central (403 com o token).
+        # status_all: sem ele o SGP só responde por contratos ativos e reduzidos.
+        corpo = await self._post("/api/ura/verificaacesso/", {"contrato": contrato_id, "status_all": 1})
         mensagem = str((corpo or {}).get("msg") or "")
         return StatusConexao(online="online" in mensagem.lower(), mensagem=mensagem)
 
