@@ -82,7 +82,7 @@ No `main`; falta implantar. Falta:
 
 ## T10 — documentos (PR do BFF; o app vem depois)
 Levantamento no SGP real em 2026-12-10 (ADR-0013, `docs/08`). Decisões do Wellington: assinatura adiada, só PDF, termos convertidos em texto, sem cancelamento.
-1. **Assinatura eletrônica (RF-022/023) adiada:** `Assinaturas` exige login e senha do serviço do cliente. Perguntar à TSMX/Abby se há variante com token+app.
+1. **Assinatura eletrônica (RF-022/023): v1 pela Central do SGP** (2026-12-15). `Assinaturas` exige login e senha da central do cliente, então a tela Documentos tem o cartão "Assinatura digital" que abre `centralweb/assinaturas` no navegador (`central.assinaturasUrl` no `tenant.json`; o cartão de cadastro de cartão usa `central.cartaoUrl`). A Central web entra só com CPF/CNPJ; a API `centralapp` pede token de aplicativo da central e senha conforme o modo de autenticação (confirmar com a TSMX/Abby se o modo só-CPF permite listar assinaturas e mostrar o status no app). Sem status no app: não há destaque de termo pendente na home (RN-22). Perguntar à TSMX/Abby se há variante com token+app para integrar de verdade. Precisa de build novo; não visto num aparelho.
 2. **XML (RF-020):** a Vip's emite nota modelo 21 (sem XML). Só muda se passar a emitir NFCom.
 3. **`status` da nota:** só se viu o `2`. Confirmar o significado de cada código (hoje só se esconde a nota com `data_cancela` preenchida; o SGP manda o texto `"None"` quando não cancelada).
 4. **Período de 12 meses (RN-20):** confirmar.
