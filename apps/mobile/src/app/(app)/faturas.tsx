@@ -89,7 +89,7 @@ export default function Faturas() {
           <CentralDoAssinante
             destino="cartaoUrl"
             titulo="Cartão e pagamento automático"
-            texto="Cadastre seu cartão e ative o pagamento automático das faturas na Central do Assinante. Você entra com seu CPF e sua senha da central."
+            texto="Cadastre seu cartão e ative o pagamento automático das faturas na Central do Assinante. Você entra só com seu CPF ou CNPJ."
             botao="Cadastrar cartão na Central"
           />
         )}

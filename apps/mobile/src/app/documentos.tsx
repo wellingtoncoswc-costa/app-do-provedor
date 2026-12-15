@@ -153,7 +153,7 @@ export default function Documentos() {
             <CentralDoAssinante
               destino="assinaturasUrl"
               titulo="Assinatura digital"
-              texto="Termos e contratos que precisam de assinatura são assinados na Central do Assinante, com seu CPF e sua senha da central. O PDF assinado também fica lá."
+              texto="Termos e contratos que precisam de assinatura são assinados na Central do Assinante, entrando só com seu CPF ou CNPJ. O PDF assinado também fica lá."
               botao="Assinar na Central do Assinante"
             />
           </>
