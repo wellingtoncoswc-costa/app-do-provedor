@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from app.domain.documentos import DocumentoBaixado, NotaFiscal
-from app.domain.models import Cliente, CobrancaPix, Fatura, StatusConexao
+from app.domain.models import Cliente, CobrancaPix, Fatura, OrdemServico, StatusConexao
 
 
 class ErpIndisponivel(RuntimeError):
@@ -25,6 +25,7 @@ class ErpPort(Protocol):
 
     async def status_conexao(self, contrato_id: int) -> StatusConexao: ...
 
+    async def listar_ordens_agendadas(self, contrato_id: int) -> list[OrdemServico]: ...
     async def listar_notas(self, contrato_id: int) -> list[NotaFiscal]: ...
 
     async def baixar_nota(self, contrato_id: int, nota_id: str) -> bytes: ...

@@ -25,6 +25,7 @@ from app.domain.models import (
     Contato,
     Contrato,
     Fatura,
+    OrdemServico,
     SituacaoContrato,
     SituacaoFatura,
     StatusConexao,
@@ -200,6 +201,19 @@ class SgpClient:
         corpo = await self._post("/api/central/verificaacesso/", {"contrato": contrato_id})
         mensagem = str((corpo or {}).get("msg") or "")
         return StatusConexao(online="online" in mensagem.lower(), mensagem=mensagem)
+
+    async def listar_ordens_agendadas(self, contrato_id: int) -> list[OrdemServico]:
+        # ponytail: filtra aqui (limit 250); usar data_agendamento_inicio/fim se o volume crescer
+        corpo = await self._post("/api/ura/ordemservico/list/", {"contrato": contrato_id, "limit": 250})
+        ordens = []
+        for o in (corpo or {}).get("ordens_servicos") or []:
+            agendada = _data(o.get("data_agendamento"))
+            # status_id 1 = Encerrada (0 Aberta, 2 Em execução, 3 Pendente)
+            if agendada is None or o.get("status_id") == 1 or o.get("data_finalizacao"):
+                continue
+            hora = str(o.get("hora_agendamento") or "")[:5]
+            ordens.append(OrdemServico(id=int(o["id"]), agendada_para=agendada, hora=hora or None))
+        return ordens
 
     async def _notas_brutas(self, contrato_id: int) -> list[dict[str, Any]]:
         corpo = await self._post("/api/central/notafiscal/list/", {"contrato": contrato_id})

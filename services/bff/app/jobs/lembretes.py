@@ -55,6 +55,15 @@ async def _doc(t: TenantServices, doc: str, hoje: date) -> None:
             )
         if dias == 0 and await n.primeira_vez(doc, f"d0:{f.id}", QUARENTA_DIAS):
             await n.notificar(doc, "financeiro", "Sua fatura vence hoje", "Pague pelo app e evite atraso.", "fatura")
+    for contrato in (c for c in cliente.contratos if c.acessivel):
+        for o in await t.erp.listar_ordens_agendadas(contrato.id):
+            if o.agendada_para < hoje:
+                continue
+            # a data entra na marca: reagendar avisa de novo
+            if await n.primeira_vez(doc, f"os:{o.id}:{o.agendada_para}", QUARENTA_DIAS) and not base:
+                quando = _dia(o.agendada_para) + (f" às {o.hora}" if o.hora else "")
+                corpo = f"Sua visita está marcada para {quando}."
+                await n.notificar(doc, "avisos_gerais", "Visita técnica agendada", corpo, "notificacoes")
     if base:
         await n.primeira_vez(doc, "base", DEZ_ANOS)  # só depois de marcar todas: falha no meio repete a base
 

@@ -7,7 +7,7 @@ import pytest
 from app.adapters.store.memory import MemoryStore
 from app.config import Settings, TenantConfig
 from app.container import Container
-from app.domain.models import Fatura, SituacaoFatura
+from app.domain.models import Fatura, OrdemServico, SituacaoFatura
 from app.jobs.lembretes import varrer
 from tests.fakes import CPF_ATIVO, FakeErp, FakePush, fatura
 
@@ -123,3 +123,26 @@ async def test_varredura_reenvia_o_push_que_o_expo_recusou(amb: tuple[Container,
     push.fora = False
     r = await varrer(c, date(2027, 1, 7), pausa=0)  # 2ª execução do dia (15h)
     assert r["reenviados"] == 1 and [m.titulo for m in push.enviados] == ["Fatura vence em 3 dias"]
+
+
+async def test_visita_avisa_uma_vez_e_reagendar_avisa_de_novo(amb: tuple[Container, FakeErp, FakePush]) -> None:
+    c, erp, push = amb
+    await varrer(c, date(2027, 1, 1), pausa=0)  # base
+    passada = OrdemServico(6, date(2026, 12, 1), None)
+    erp.ordens[1302] = [OrdemServico(5, date(2027, 1, 20), "14:30"), passada]
+    await varrer(c, date(2027, 1, 2), pausa=0)
+    await varrer(c, date(2027, 1, 2), pausa=0)
+    (m,) = push.enviados
+    assert (
+        m.titulo == "Visita técnica agendada" and "20/01 às 14:30" in m.corpo and m.dados["destino"] == "notificacoes"
+    )
+    erp.ordens[1302] = [OrdemServico(5, date(2027, 1, 22), None)]
+    await varrer(c, date(2027, 1, 3), pausa=0)
+    assert len(push.enviados) == 2 and "22/01" in push.enviados[1].corpo
+
+
+async def test_primeira_varredura_nao_avisa_visita_existente(amb: tuple[Container, FakeErp, FakePush]) -> None:
+    c, erp, push = amb
+    erp.ordens[1302] = [OrdemServico(5, date(2027, 1, 20), None)]
+    await varrer(c, date(2027, 1, 1), pausa=0)
+    assert push.enviados == []
