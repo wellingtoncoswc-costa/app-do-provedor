@@ -112,10 +112,23 @@ async def test_listar_faturas(sgp: SgpClient) -> None:
 
 @respx.mock
 async def test_status_conexao(sgp: SgpClient) -> None:
-    respx.post(f"{BASE}/api/central/verificaacesso/").mock(
+    rota = respx.post(f"{BASE}/api/ura/verificaacesso/").mock(
         return_value=httpx.Response(200, json={"status": 0, "msg": "Serviço Offline"})
     )
     assert (await sgp.status_conexao(1302)).online is False
+    assert b"status_all=1" in rota.calls.last.request.content
+    rota.mock(return_value=httpx.Response(200, json={"status": 1, "msg": "Serviço Online"}))
+    assert (await sgp.status_conexao(1302)).online is True
+
+
+@respx.mock
+async def test_pix_usa_a_rota_da_ura_e_le_o_codigo(sgp: SgpClient) -> None:
+    rota = respx.post(f"{BASE}/api/ura/pagamento/pix/346318").mock(
+        return_value=httpx.Response(200, json={"status": 1, "msg": "PIX gerado", "pix": "00020126-copia-e-cola"})
+    )
+    pix = await sgp.gerar_pix(6974, 346318)
+    assert pix.copia_e_cola == "00020126-copia-e-cola" and pix.qrcode_imagem is None
+    assert b"contrato=6974" in rota.calls.last.request.content
 
 
 @respx.mock
