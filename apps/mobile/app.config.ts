@@ -18,6 +18,8 @@ type Tenant = {
   contatoWhatsApp: string;
   /** Base do servidor de teste de velocidade do provedor (arquivos HTTP no padrão Speedtest). */
   speedtestUrl?: string;
+  /** Login da Central do Assinante do SGP: cartão e pagamento automático (recorrência) são feitos lá, sem dados de cartão no app. */
+  centralUrl?: string;
   /** ID do projeto no EAS (o `eas init` não grava em app.config.ts dinâmico: copie para cá). */
   easProjectId?: string;
 };
@@ -82,6 +84,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     apiUrl,
     contatoWhatsApp: tenant.contatoWhatsApp,
     speedtestUrl: tenant.speedtestUrl,
+    centralUrl: tenant.centralUrl,
     ...(tenant.easProjectId ? { eas: { projectId: tenant.easProjectId } } : {}),
   },
 });
