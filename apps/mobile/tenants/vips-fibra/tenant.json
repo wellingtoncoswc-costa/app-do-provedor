@@ -9,7 +9,10 @@
     "development": "http://localhost:8000",
     "production": "https://api-app.vipsfibra.com.br"
   },
-  "centralUrl": "https://vipsfibra.sgp.net.br/centralweb/login",
+  "central": {
+    "cartaoUrl": "https://vipsfibra.sgp.net.br/centralweb/cartao",
+    "assinaturasUrl": "https://vipsfibra.sgp.net.br/centralweb/assinaturas"
+  },
   "speedtestUrl": "https://teste.vipsfibra.com.br/speedtest",
   "contatoWhatsApp": "[WHATSAPP-DA-VIPS]",
   "easProjectId": "0239c682-5ffe-4187-8d8d-eb779778092f"

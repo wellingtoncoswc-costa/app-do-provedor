@@ -1,6 +1,6 @@
 /**
  * Documentos (RF-020, RF-021): notas fiscais em PDF e contrato/termos. Design 14 (`Documentos.dc.html`).
- * Sem XML (a Vip's emite nota modelo 21), sem assinatura eletrônica (adiada) e sem termo de cancelamento.
+ * Sem XML (a Vip's emite nota modelo 21) e sem termo de cancelamento. A assinatura de termos é feita na Central do SGP.
  * O app nunca recebe URL: baixa pelo BFF, com o contrato da sessão, para o cache (que o RF-009 apaga).
  */
 import { router } from 'expo-router';
@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { baixarDocumentoLocal, caminhoDocumento, caminhoNota, mensagemDeErro } from '../api/client';
 import { useDocumentos } from '../api/hooks';
 import type { DocumentoContrato, NotaFiscal } from '../api/tipos';
+import { CentralDoAssinante } from '../components/CentralDoAssinante';
 import { Icone } from '../components/Icone';
 import { Aviso, Botao, Cabecalho, s } from '../components/ui';
 import { detalheNota, nomeArquivoDocumento, nomeArquivoNota, notasVisiveis, rotuloNota } from '../documentos/documentos';
@@ -149,9 +150,12 @@ export default function Documentos() {
                 />
               ))}
             </View>
-            <Text style={[s.textoMudo, { fontSize: 12, paddingHorizontal: 4 }]}>
-              A assinatura de termos aditivos pelo app ainda não está disponível.
-            </Text>
+            <CentralDoAssinante
+              destino="assinaturasUrl"
+              titulo="Assinatura digital"
+              texto="Termos e contratos que precisam de assinatura são assinados na Central do Assinante, com seu CPF e sua senha da central. O PDF assinado também fica lá."
+              botao="Assinar na Central do Assinante"
+            />
           </>
         )}
       </ScrollView>
