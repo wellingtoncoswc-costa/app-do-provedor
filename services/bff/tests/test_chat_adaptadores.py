@@ -81,7 +81,7 @@ async def test_historico_passa_documento_apos_e_limite_e_filtra_os_campos(chat: 
     req = rota.calls[0].request
     assert req.url.params["cpfcnpj"] == CPF and req.url.params["apos"] == "5" and req.url.params["limite"] == "20"
     assert req.headers["X-App-Key"] == "chave-do-chat"
-    assert out == [{"id": 6, "autor": "ia", "texto": "olá", "criada_em": "2026-12-09T12:00:00", "anexos": []}]
+    assert out == [{"id": 6, "autor": "ia", "texto": "olá", "criada_em": "2026-12-09T12:00:00Z", "anexos": []}]
 
 
 @respx.mock
@@ -120,3 +120,12 @@ async def test_pubsub_entrega_a_todas_as_conexoes_do_mesmo_canal() -> None:
     await ps.publicar("c", "x")
     await asyncio.gather(*tarefas)
     assert recebidos == ["x", "x", "x"]
+
+
+def test_criada_em_sem_fuso_vira_utc_e_com_fuso_fica_igual() -> None:
+    from app.adapters.abbychat.chat import _como_utc
+
+    assert _como_utc("2026-12-15T08:20:00") == "2026-12-15T08:20:00Z"
+    assert _como_utc("2026-12-15T08:20:00.123456") == "2026-12-15T08:20:00.123456Z"
+    assert _como_utc("2026-12-15T08:20:00+00:00") == "2026-12-15T08:20:00+00:00"
+    assert _como_utc(None) is None and _como_utc("lixo") == "lixo"
