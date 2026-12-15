@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
@@ -12,6 +13,22 @@ import { formatarData, formatarMoeda, mesReferencia } from '../../lib/format';
 import { cores, fontes, raio } from '../../theme';
 
 type Aba = 'abertas' | 'pagas';
+
+const centralUrl = (Constants.expoConfig?.extra as { centralUrl?: string } | undefined)?.centralUrl;
+
+/** Cartão (avulso ou pagamento automático) fica na Central do SGP: o app não recebe nem guarda dados de cartão (RN-14). */
+function PagamentoCartao() {
+  if (!centralUrl?.startsWith('https://')) return null;
+  return (
+    <Cartao>
+      <Text style={[s.texto, s.forte]}>Cartão e pagamento automático</Text>
+      <Text style={s.textoMudo}>
+        Pague com cartão ou cadastre um cartão para pagar suas faturas automaticamente. Você entra na Central do Assinante com seu CPF e sua senha da central.
+      </Text>
+      <Botao titulo="Abrir a Central do Assinante" variante="secundario" onPress={() => Linking.openURL(centralUrl)} />
+    </Cartao>
+  );
+}
 
 function FaturaAberta({ f }: { f: Fatura }) {
   const [copiado, setCopiado] = useState(false);
@@ -84,6 +101,7 @@ export default function Faturas() {
           <Aviso texto="Você não tem faturas em aberto neste contrato." />
         )}
         {aba === 'abertas' && abertas.data?.map((f) => <FaturaAberta key={f.id} f={f} />)}
+        {aba === 'abertas' && <PagamentoCartao />}
         {aba === 'pagas' && (
           <>
             <Text style={{ fontFamily: fontes.titulo, fontSize: 15, color: cores.navy900 }}>Pagas nos últimos 6 meses</Text>
