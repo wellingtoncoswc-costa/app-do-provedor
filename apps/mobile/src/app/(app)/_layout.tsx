@@ -1,4 +1,5 @@
 import { Redirect, Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icone, type NomeIcone } from '../../components/Icone';
 import { usePush } from '../../notificacoes/usePush';
@@ -23,6 +24,7 @@ export default function LayoutApp() {
 /** Só existe com sessão e contrato: é aqui que o app registra o push (hooks não podem ficar depois de um `return`). */
 function Abas() {
   usePush();
+  const { bottom } = useSafeAreaInsets(); // Android edge-to-edge: sem isso a barra fica sob os botões do celular
   return (
     <Tabs
       screenOptions={{
@@ -30,7 +32,8 @@ function Abas() {
         tabBarActiveTintColor: cores.primary,
         tabBarInactiveTintColor: cores.tabInactive,
         tabBarLabelStyle: { fontFamily: fontes.textoForte, fontSize: 11 },
-        tabBarStyle: { height: 76, paddingTop: 8, borderTopColor: '#E3E9F1' },
+        tabBarHideOnKeyboard: true,
+        tabBarStyle: { height: 76 + bottom, paddingTop: 8, paddingBottom: bottom, borderTopColor: '#E3E9F1' },
       }}
     >
       {ABAS.map((a) => (
