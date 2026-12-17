@@ -41,11 +41,22 @@ class VelocidadeService:
         upload_mbps: float,
         latencia_ms: float,
         jitter_ms: float,
+        comodo: str | None = None,
+        sinal_dbm: int | None = None,
+        banda_ghz: float | None = None,
     ) -> TesteVelocidade:
         if await self._store.incr(self._k("limite", str(contrato_id)), 3600) > self._max_por_hora:
             raise LimiteDeTestes()
         t = TesteVelocidade(
-            uuid.uuid4().hex[:12], int(self._agora()), download_mbps, upload_mbps, latencia_ms, jitter_ms
+            uuid.uuid4().hex[:12],
+            int(self._agora()),
+            download_mbps,
+            upload_mbps,
+            latencia_ms,
+            jitter_ms,
+            (comodo or "").strip() or None,
+            sinal_dbm,
+            banda_ghz,
         )
         await self._store.lpush(self._k("historico", str(contrato_id)), json.dumps(asdict(t)), MAX_ITENS, TTL)
         return t
