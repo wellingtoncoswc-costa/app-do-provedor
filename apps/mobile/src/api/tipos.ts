@@ -22,6 +22,9 @@ export type TesteVelocidade = {
   upload_mbps: number;
   latencia_ms: number;
   jitter_ms: number;
+  comodo: string | null;
+  sinal_dbm: number | null;
+  banda_ghz: number | null;
 };
 
 export type Tokens = { access_token: string; refresh_token: string; expira_em: number };

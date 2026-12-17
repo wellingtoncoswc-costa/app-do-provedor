@@ -8,6 +8,7 @@
     },
     "preview": {
       "distribution": "internal",
+      "autoIncrement": true,
       "env": { "TENANT": "vips-fibra", "APP_ENV": "production" }
     },
     "vips-fibra-production": {

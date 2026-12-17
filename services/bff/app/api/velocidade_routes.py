@@ -6,7 +6,7 @@ from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.api.deps import contrato_autorizado, tenant
 from app.container import TenantServices
@@ -21,6 +21,16 @@ class TesteEntrada(BaseModel):
     upload_mbps: float = Field(gt=0, le=10_000)
     latencia_ms: float = Field(ge=0, le=10_000)
     jitter_ms: float = Field(ge=0, le=10_000)
+    comodo: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
+    sinal_dbm: int | None = Field(default=None, ge=-100, le=0)
+    banda_ghz: float | None = None
+
+    @field_validator("banda_ghz")
+    @classmethod
+    def _banda_conhecida(cls, v: float | None) -> float | None:
+        if v is not None and v not in (2.4, 5.0):
+            raise ValueError("banda_ghz deve ser 2.4 ou 5")
+        return v
 
 
 class TesteSaida(BaseModel):
@@ -30,6 +40,9 @@ class TesteSaida(BaseModel):
     upload_mbps: float
     latencia_ms: float
     jitter_ms: float
+    comodo: str | None = None
+    sinal_dbm: int | None = None
+    banda_ghz: float | None = None
 
 
 @router.post("/contratos/{contrato_id}/velocidade", response_model=TesteSaida, status_code=201)
@@ -43,6 +56,9 @@ async def registrar(
             upload_mbps=corpo.upload_mbps,
             latencia_ms=corpo.latencia_ms,
             jitter_ms=corpo.jitter_ms,
+            comodo=corpo.comodo,
+            sinal_dbm=corpo.sinal_dbm,
+            banda_ghz=corpo.banda_ghz,
         )
     except LimiteDeTestes:
         raise HTTPException(429, detail={"codigo": "LIMITE_DE_TESTES"}, headers={"Retry-After": "3600"}) from None

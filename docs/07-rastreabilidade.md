@@ -16,7 +16,7 @@ Mantida a cada PR. A coluna "Testes" é preenchida durante o desenvolvimento.
 | RF-020, RF-021 | RN-20, RN-21 | UC-05 | OB-01 | `test_documentos_api`, `test_sgp_documentos`, `test_documentos_dominio` (RF-020 só PDF; ver ADR-0013) |
 | RF-022, RF-023 | RN-22, RN-23 | UC-06 | — | **parcial** (v1: abre a Central do SGP; a API de assinaturas exige a senha do cliente) |
 | RF-030 | RN-30 | — | OB-01 | — |
-| RF-031 a RF-034 | RN-32 a RN-35 | UC-07 | OB-01 | T8 (celular): RF-031, RF-033 (Wi-Fi × dados móveis, sem a faixa 2,4/5 GHz) e RF-034 (assinante): `calculo.test.ts`, `medir.test.ts`, `regras.test.ts` (app); `test_velocidade.py`, `test_api_velocidade.py` (BFF). RF-032 (CPE) e a visão do atendente: pendentes |
+| RF-031 a RF-034 | RN-32 a RN-35 | UC-07 | OB-01 | T8 (celular): RF-031, RF-033 (Wi-Fi × dados móveis e faixa 2,4/5 GHz no Android pela aba Wi-Fi: `analise.test.ts`, `lerSinal.test.ts`) e RF-034 (assinante): `calculo.test.ts`, `medir.test.ts`, `regras.test.ts` (app); `test_velocidade.py`, `test_api_velocidade.py` (BFF). RF-032 (CPE) e a visão do atendente: pendentes |
 | RF-040 a RF-044, RF-046 | RN-40 a RN-45, RN-47, RN-48 | UC-08 | OB-01 | — |
 | RF-045 | RN-46 | UC-09 | OB-01 | — |
 | RF-050 a RF-054 | RN-50 a RN-53 | UC-10 | OB-01 | — |

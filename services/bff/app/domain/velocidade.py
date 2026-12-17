@@ -11,3 +11,6 @@ class TesteVelocidade:
     upload_mbps: float
     latencia_ms: float
     jitter_ms: float
+    comodo: str | None = None
+    sinal_dbm: int | None = None
+    banda_ghz: float | None = None

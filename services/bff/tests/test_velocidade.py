@@ -84,3 +84,29 @@ async def test_item_ilegivel_e_ignorado_sem_derrubar_a_listagem() -> None:
     await svc._store.lpush("vel:vips:historico:1302", '{"formato": "antigo"}', 200, 60)  # type: ignore[attr-defined]
     await svc._store.lpush("vel:vips:historico:1302", "não é json", 200, 60)  # type: ignore[attr-defined]
     assert [i.download_mbps for i in await svc.listar(1302)] == [111.0]
+
+
+async def test_guarda_comodo_sinal_e_banda() -> None:
+    svc, _ = _svc()
+    await svc.registrar(
+        1302, download_mbps=300.0, upload_mbps=100.0, latencia_ms=6.0, jitter_ms=1.0,
+        comodo="  Sala ", sinal_dbm=-58, banda_ghz=5.0,
+    )
+    (t,) = await svc.listar(1302)
+    assert (t.comodo, t.sinal_dbm, t.banda_ghz) == ("Sala", -58, 5.0)
+
+
+async def test_comodo_em_branco_vira_none() -> None:
+    svc, _ = _svc()
+    await svc.registrar(1302, download_mbps=1.0, upload_mbps=1.0, latencia_ms=1.0, jitter_ms=1.0, comodo="   ")
+    assert (await svc.listar(1302))[0].comodo is None
+
+
+async def test_registro_antigo_sem_os_campos_novos_ainda_le() -> None:
+    svc, _ = _svc()
+    antigo = (
+        '{"id": "abc", "em": 1000000, "download_mbps": 9.0, "upload_mbps": 4.0, "latencia_ms": 5.0, "jitter_ms": 1.0}'
+    )
+    await svc._store.lpush("vel:vips:historico:1302", antigo, 200, 60)  # type: ignore[attr-defined]
+    (t,) = await svc.listar(1302)
+    assert (t.download_mbps, t.comodo, t.sinal_dbm, t.banda_ghz) == (9.0, None, None, None)
