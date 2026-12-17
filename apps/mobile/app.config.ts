@@ -57,6 +57,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: tenant.bundleId,
     adaptiveIcon: { foregroundImage: `${pasta}/adaptive-foreground.png`, backgroundColor: tenant.corFundoIcone },
     ...(temGoogleServices ? { googleServicesFile: googleServices } : {}),
+    // Sinal e frequência do Wi-Fi (aba Wi-Fi). Sem o plugin do react-native-wifi-reborn de propósito: ele grava
+    // entitlements de iOS (HotspotConfiguration, wifi-info) que o app não usa e que exigem capacidades na conta Apple.
+    permissions: ['ACCESS_FINE_LOCATION', 'ACCESS_WIFI_STATE'],
   },
   plugins: [
     'expo-router',

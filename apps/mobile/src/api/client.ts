@@ -186,7 +186,11 @@ export const api = {
     autenticado<Fatura[]>('GET', `/v1/contratos/${contratoId}/faturas?situacao=${situacao}`),
   pix: (contratoId: number, faturaId: number) =>
     autenticado<Pix>('POST', `/v1/contratos/${contratoId}/faturas/${faturaId}/pix`),
-  registrarVelocidade: (contratoId: number, r: Omit<TesteVelocidade, 'id' | 'em'>) =>
+  registrarVelocidade: (
+    contratoId: number,
+    r: Omit<TesteVelocidade, 'id' | 'em' | 'comodo' | 'sinal_dbm' | 'banda_ghz'> &
+      Partial<Pick<TesteVelocidade, 'comodo' | 'sinal_dbm' | 'banda_ghz'>>,
+  ) =>
     autenticado<TesteVelocidade>('POST', `/v1/contratos/${contratoId}/velocidade`, r),
   velocidades: (contratoId: number) =>
     autenticado<TesteVelocidade[]>('GET', `/v1/contratos/${contratoId}/velocidade`),
