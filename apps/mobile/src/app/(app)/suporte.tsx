@@ -3,7 +3,7 @@
  * Design 13 (`Chat.dc.html`). Push (RF-054) fica para a próxima etapa.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnexoMensagem } from '../../chat/Anexos';
@@ -195,7 +195,7 @@ export default function Suporte() {
         </Text>
         <Text style={{ fontFamily: fontes.texto, fontSize: 13, color: '#9FB3CC' }}>{subtitulo}</Text>
       </View>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: cores.background }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: cores.background }}>
         {indisponivel ? (
           <View style={{ padding: 16 }}>
             <Aviso texto="O atendimento pelo app ainda não está disponível para você. Fale com a Vip's Fibra pelos canais de sempre." />
