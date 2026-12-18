@@ -1,5 +1,5 @@
 import type { TesteVelocidade } from '../api/tipos';
-import { analisar, porComodo } from './analise';
+import { analisar, canal, medicoesDoComodo, porComodo } from './analise';
 
 describe('analisar', () => {
   it.each([
@@ -56,5 +56,42 @@ describe('porComodo', () => {
     const duas = porComodo([t('a', 'Sala', 300), t('c', 'Quarto', 50)]);
     expect(duas.map((l) => l.destaque)).toEqual(['melhor', 'pior']);
     expect(porComodo([t('a', 'Sala', 300)])[0].destaque).toBeNull();
+  });
+});
+
+describe('canal', () => {
+  it.each([
+    [2412, 1],
+    [2437, 6],
+    [2472, 13],
+    [2484, 14],
+    [5180, 36],
+    [5745, 149],
+    [5885, 177],
+  ])('%i MHz é o canal %i', (mhz, n) => {
+    expect(canal(mhz)).toBe(n);
+  });
+
+  it('6 GHz, frequência fora de canal e valores inválidos não têm canal', () => {
+    expect(canal(5955)).toBeUndefined();
+    expect(canal(2413)).toBeUndefined();
+    expect(canal(0)).toBeUndefined();
+  });
+});
+
+describe('medicoesDoComodo', () => {
+  const t = (id: string, comodo: string | null): TesteVelocidade => ({
+    id, em: 0, download_mbps: 100, upload_mbps: 50, latencia_ms: 5, jitter_ms: 1, comodo, sinal_dbm: -55, banda_ghz: 5,
+  });
+
+  it('filtra pelo cômodo sem diferenciar caixa nem espaços e mantém a ordem', () => {
+    const testes = [t('1', 'Sala'), t('2', 'quarto'), t('3', ' sala '), t('4', null)];
+    expect(medicoesDoComodo(testes, 'SALA').map((x) => x.id)).toEqual(['1', '3']);
+  });
+
+  it('limita a quantidade', () => {
+    const testes = Array.from({ length: 8 }, (_, i) => t(String(i), 'Sala'));
+    expect(medicoesDoComodo(testes, 'Sala')).toHaveLength(5);
+    expect(medicoesDoComodo(testes, 'Sala', 3)).toHaveLength(3);
   });
 });

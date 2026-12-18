@@ -34,3 +34,21 @@ export function porComodo(testes: TesteVelocidade[]): LinhaComodo[] {
   }
   return linhas;
 }
+
+/** Canal do Wi-Fi pela frequência (2,4 e 5 GHz). Sem canal para 6 GHz ou frequência que não cai num canal. */
+export function canal(frequenciaMhz: number): number | undefined {
+  if (frequenciaMhz === 2484) return 14;
+  const n =
+    frequenciaMhz >= 2412 && frequenciaMhz <= 2472
+      ? (frequenciaMhz - 2407) / 5
+      : frequenciaMhz >= 5160 && frequenciaMhz <= 5885
+        ? (frequenciaMhz - 5000) / 5
+        : undefined;
+  return n !== undefined && Number.isInteger(n) ? n : undefined;
+}
+
+/** Últimas medições de um cômodo, da mais recente à mais antiga (a ordem em que o BFF devolve). */
+export function medicoesDoComodo(testes: TesteVelocidade[], comodo: string, limite = 5): TesteVelocidade[] {
+  const chave = comodo.trim().toLowerCase();
+  return testes.filter((t) => t.comodo?.trim().toLowerCase() === chave).slice(0, limite);
+}
