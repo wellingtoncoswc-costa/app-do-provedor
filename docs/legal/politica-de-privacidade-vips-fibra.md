@@ -160,7 +160,9 @@ Para exercer esses direitos, escreva para **contato@vipsfibra.com.br** ou fale c
 
 Prazos de resposta (LGPD, arts. 18 e 19):
 - **Confirmação de que tratamos os seus dados e acesso a eles:** de forma simplificada, imediatamente; ou por declaração completa, com a origem dos dados, os critérios e a finalidade, em até 15 dias contados do seu pedido.
-- **Demais pedidos:** a providência é tomada de imediato. Quando não for possível, a Vip's Fibra responde explicando o motivo. Você também pode apresentar reclamação à Autoridade Nacional de Proteção de Dados (ANPD), em gov.br/anpd.
+- **Demais pedidos:** a providência é tomada de imediato. Quando não for possível, a Vip's Fibra responde explicando o motivo.
+
+Você também pode apresentar reclamação à Autoridade Nacional de Proteção de Dados (ANPD), em gov.br/anpd.
 
 ## 11. Crianças e adolescentes
 
