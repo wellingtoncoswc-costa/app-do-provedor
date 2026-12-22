@@ -35,7 +35,7 @@
 | Dados tratados | Nome, CPF/CNPJ, contato, endereço do contrato, dados financeiros das faturas, token do cartão, IP, ID do aparelho, testes de velocidade, dispositivos conectados (MAC/nome), mensagens e mídias do chat |
 | Retenção | Testes: 12 meses; auditoria Wi-Fi: 5 anos; evidências de assinatura: durante o contrato + 5 anos; logs técnicos: 90 dias; dados fiscais: no SGP, conforme a lei |
 | Direitos do titular | Acesso, correção (via provedor), exclusão dos dados do app (RF-009), portabilidade sob pedido |
-| Documentos a produzir | Política de privacidade (por tenant, com a Abby como operadora), termos de uso do app, RIPD (relatório de impacto) — **a desenvolver (resposta 39)** |
+| Documentos a produzir | Política de privacidade (por tenant, com a Abby como operadora): **rascunho da Vips Fibra em [`legal/politica-de-privacidade-vips-fibra.md`](legal/politica-de-privacidade-vips-fibra.md)**, com campos a preencher. Termos de uso do app e RIPD (relatório de impacto) — **a desenvolver (resposta 39)** |
 
 ## 5. Exigências das lojas
 - **Apple**: política de privacidade com URL pública; "Nutrition labels" de privacidade; conta de demonstração para o revisor (com OTP fixo para um CPF de teste); diretriz 4.2.6 (ver ADR-0004).
