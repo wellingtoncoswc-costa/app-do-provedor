@@ -89,8 +89,14 @@ async def test_item_ilegivel_e_ignorado_sem_derrubar_a_listagem() -> None:
 async def test_guarda_comodo_sinal_e_banda() -> None:
     svc, _ = _svc()
     await svc.registrar(
-        1302, download_mbps=300.0, upload_mbps=100.0, latencia_ms=6.0, jitter_ms=1.0,
-        comodo="  Sala ", sinal_dbm=-58, banda_ghz=5.0,
+        1302,
+        download_mbps=300.0,
+        upload_mbps=100.0,
+        latencia_ms=6.0,
+        jitter_ms=1.0,
+        comodo="  Sala ",
+        sinal_dbm=-58,
+        banda_ghz=5.0,
     )
     (t,) = await svc.listar(1302)
     assert (t.comodo, t.sinal_dbm, t.banda_ghz) == ("Sala", -58, 5.0)

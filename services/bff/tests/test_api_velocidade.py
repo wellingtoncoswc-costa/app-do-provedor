@@ -27,7 +27,15 @@ async def test_registra_e_lista(cliente: httpx.AsyncClient, sender: DevOtpSender
     lista = (await cliente.get("/v1/contratos/1302/velocidade", headers=h)).json()
     assert len(lista) == 1
     assert set(lista[0]) == {
-        "id", "em", "download_mbps", "upload_mbps", "latencia_ms", "jitter_ms", "comodo", "sinal_dbm", "banda_ghz",
+        "id",
+        "em",
+        "download_mbps",
+        "upload_mbps",
+        "latencia_ms",
+        "jitter_ms",
+        "comodo",
+        "sinal_dbm",
+        "banda_ghz",
     }
     assert lista[0]["comodo"] is None
 
