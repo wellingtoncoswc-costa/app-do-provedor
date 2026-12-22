@@ -74,7 +74,7 @@ Limitações: sem antivírus nem reencode de imagem; vídeo, Pix/QR e anexo por 
 
 ## RF-009 — excluir dados do app (#15, mesclado)
 No `main`; falta implantar. Falta:
-1. **Política de privacidade e termos** (URL pública, exigida pelas lojas) precisam descrever: o que a exclusão apaga, que o **chat é mantido como registro de atendimento** e **como pedir a exclusão das conversas** (hoje é manual, pela Vip's Fibra; definir o canal e o prazo).
+1. **Política de privacidade e termos** (URL pública, exigida pelas lojas). Rascunho da política em `docs/legal/politica-de-privacidade-vips-fibra.md`: falta preencher os campos entre colchetes, publicar no site e informar a URL nas lojas. Ela precisa descrever: o que a exclusão apaga, que o **chat é mantido como registro de atendimento** e **como pedir a exclusão das conversas** (hoje é manual, pela Vip's Fibra; definir o canal e o prazo).
 2. **Google Play** pede também uma **URL web** para solicitar a exclusão da conta/dados (formulário de Segurança dos dados) e **Apple** exige a exclusão iniciada no app (feita). Definir a página.
 3. Quando entrarem **push (T6c), preferências e histórico de testes (T8)**, incluí-los em `AuthService.excluir_dados` (RN-31).
 4. Refresh tokens criados antes deste PR não têm o índice e só expiram sozinhos (até 90 dias). Em produção não havia assinantes reais.

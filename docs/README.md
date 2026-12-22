@@ -26,6 +26,7 @@ App mobile (Android/iOS) white-label da **Abby Systems** para assinantes de prov
 | 08 | [Integração com o SGP](08-integracao-sgp.md) | Autenticação, mapeamento RF → endpoint, cartão/PCI, itens de spike |
 | 99 | [Decisões Pendentes](99-decisoes-pendentes.md) | O que ainda bloqueia o fechamento do escopo |
 | — | [Glossário](glossario.md) | Termos do domínio |
+| — | [Política de privacidade (Vips Fibra)](legal/politica-de-privacidade-vips-fibra.md) | Rascunho da política do app, com campos a preencher antes de publicar |
 | — | [ADRs](adr/) | Registros de decisão de arquitetura (formato MADR) |
 
 ## Convenções
